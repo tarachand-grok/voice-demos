@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brisbane Tax Assistant – AI Voice Agent Demo</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --panel2:#16213b; --line:#24324f;
+    --text:#e8eefc; --muted:#93a3c4; --brand:#22c55e; --brand2:#0ea5e9; --warn:#f59e0b; --err:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,#13306b55,transparent),var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line);background:#0b1220cc;backdrop-filter:blur(6px);position:sticky;top:0;z-index:5}
+  .logo{display:flex;gap:12px;align-items:center}
+  .logo .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-weight:800;color:#06210f}
+  .logo h1{font-size:17px;margin:0}
+  .logo small{color:var(--muted);display:block;font-size:12px}
+  .badge{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .badge.on{border-color:#22c55e66;color:#86efac}
+  main{display:grid;grid-template-columns:1.25fr .9fr;gap:20px;padding:22px 28px;max-width:1400px;margin:0 auto}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  #chat{height:430px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:82%;padding:10px 14px;border-radius:14px;line-height:1.45;font-size:14.5px;white-space:pre-wrap}
+  .msg.agent{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+  .msg.user{background:linear-gradient(135deg,#0ea5e9,#2563eb);align-self:flex-end;border-top-right-radius:4px}
+  .msg.sys{align-self:center;font-size:12px;color:var(--muted);background:none;padding:2px}
+  .msg .who{font-size:11px;opacity:.7;display:block;margin-bottom:3px}
+  .controls{display:flex;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);background:#0e172b}
+  #mic{width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--brand),#16a34a);color:#04210f;font-size:26px;flex:none;box-shadow:0 0 0 0 #22c55e88;transition:transform .15s}
+  #mic:hover{transform:scale(1.05)}
+  #mic.listening{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #ef444488}70%{box-shadow:0 0 0 16px #ef444400}100%{box-shadow:0 0 0 0 #ef444400}}
+  #textIn{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font-size:14px}
+  button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer;font-size:13px}
+  button.ghost:hover{border-color:var(--brand2)}
+  #interim{padding:0 18px 10px;color:var(--muted);font-style:italic;font-size:13px;min-height:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+  .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:#0e172b;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .chip:hover{color:var(--text);border-color:var(--brand)}
+  .side{display:flex;flex-direction:column;gap:20px}
+  #log{height:300px;overflow-y:auto;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .evt{border:1px solid var(--line);border-left:3px solid var(--brand2);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#0e172b}
+  .evt b{color:#7dd3fc}
+  .evt pre{margin:6px 0 0;white-space:pre-wrap;color:#cbd5e1}
+  .evt.tax{border-left-color:var(--brand)} .evt.tax b{color:#86efac}
+  .evt.handoff{border-left-color:var(--warn)} .evt.handoff b{color:#fcd34d}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;padding:14px 18px;font-size:13px}
+  .kv span:nth-child(odd){color:var(--muted)}
+  .settings{padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .settings label{color:var(--muted);font-size:12px}
+  .settings input,.settings select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 20px 26px}
+  .note{color:var(--muted);font-size:11.5px;padding:0 18px 14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="mark">AI</div>
+    <div>
+      <h1><span id="bizTitle">Brisbane Tax Assistant</span> · AI Voice Agent <span class="badge" style="vertical-align:middle;margin-left:6px">Demo</span></h1>
+      <small>Interactive demo: customer-support voice agent with tax-workflow automation · click the mic and talk (Chrome or Edge)</small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <span class="badge" id="modeBadge">Demo mode · built-in flow</span>
+    <span class="badge" id="speechBadge">Speech: checking…</span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Live call <span id="callState" style="text-transform:none;letter-spacing:0">Idle</span></h2>
+    <div id="chat" aria-live="polite"></div>
+    <div id="interim"></div>
+    <div class="chips" id="chips"></div>
+    <div class="controls">
+      <button id="mic" title="Click to talk">🎙</button>
+      <input id="textIn" placeholder="Click the mic and speak, or type here and press Enter…" />
+      <button class="ghost" id="sendBtn">Send</button>
+      <button class="ghost" id="resetBtn" title="Start a new call">New call</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>Automation events <span style="text-transform:none;letter-spacing:0;font-size:11px">simulated webhooks</span></h2>
+      <div id="log"></div>
+      <div class="note">In production each event is a real call: calendar booking, CRM/practice-manager record, document-request SMS/email, ticket, or live transfer.</div>
+    </section>
+
+    <section class="card">
+      <h2>Captured caller record</h2>
+      <div class="kv" id="record"></div>
+    </section>
+
+    <section class="card">
+      <h2>Settings</h2>
+      <div class="settings">
+        <div class="row">
+          <div><label>Business name (shown and spoken)</label><input id="bizName" value="Brisbane Tax Assistant" /></div>
+          <div><label>Agent name</label><input id="agentName" value="Ava" /></div>
+        </div>
+        <div class="row">
+          <div><label>Voice</label><select id="voiceSel"></select></div>
+          <div><label>Speak replies</label><select id="speakSel"><option value="1">Yes</option><option value="0">No</option></select></div>
+        </div>
+        <details><summary style="cursor:pointer;color:var(--muted);font-size:12px">Advanced</summary>
+          <div style="margin-top:10px"><label>Optional: OpenAI API key for AI-generated replies (kept only in this browser tab, never saved or sent anywhere except OpenAI)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Leave empty to use the built-in demo flow" /></div>
+          <div style="margin-top:10px"><label>OpenAI model</label><input id="model" value="gpt-4o-mini" /></div>
+        </details>
+      </div>
+    </section>
+  </aside>
+</main>
+<footer>General tax information in this demo is drawn from public ATO guidance and is not tax advice. Services, booking slots and return statuses are sample data for demonstration.<br><span style="display:inline-block;margin-top:8px;color:#cbd5e1">Built by <b>UltraGenius Tech</b></span></footer>
+
+<script>
+(function(){
+'use strict';
+// ---------------- Knowledge base (generic AU tax practice; replace with the client's real details) -------------
+const KB = {
+  services: "We help with individual tax returns, sole trader and small business returns, company and trust returns, BAS and GST lodgements, bookkeeping, and ATO correspondence.",
+  deadlines: "General ATO dates: the Australian financial year runs 1 July to 30 June. If you lodge your own individual return, it's due by 31 October. If you're on a registered tax agent's lodgement program before 31 October, you can usually lodge later. Quarterly BAS is generally due on the 28th of the month after the quarter ends, except the October to December quarter, which is due 28 February. Our team can confirm your exact dates.",
+  documents: "For an individual return, please have: your income statement from myGov, bank interest and dividend statements, receipts for work-related deductions, private health insurance details, and any rental, investment or crypto records. Sole traders should also bring business income and expense records. I can text or email you this checklist.",
+  pricing: "Fees depend on the type and complexity of your return, so I won't guess a price. I can book a quick call with the team or have someone send you a quote. Which would you prefer?",
+  hours: "I'm available 24/7 to answer questions, book appointments and take messages, and I can arrange a callback from the team during business hours.",
+  refund: "Refund timing is set by the ATO. The ATO says most online-lodged returns are processed within about two weeks, but some take longer. I can check where your return is with us if you give me your name and reference number."
+};
+const SLOTS = ["Tuesday 10:00 am","Tuesday 2:30 pm","Wednesday 11:00 am","Thursday 9:30 am","Friday 1:00 pm"]; // mock calendar
+const MOCK_RETURNS = { "1001":"lodged with the ATO and awaiting assessment", "1002":"in review with your accountant. We're waiting on your private health insurance statement", "1003":"assessed. The notice of assessment has been emailed to you" };
+
+// ---------------- State --------------
+const $ = id => document.getElementById(id);
+let state, history = [];
+function freshState(){ return { flow:null, step:null, data:{}, record:{ channel:"Web voice demo", started:new Date().toLocaleTimeString('en-AU') } }; }
+state = freshState();
+
+// ---------------- UI helpers ---------
+function biz(){ return $('bizName').value.trim() || 'our office'; }
+function agent(){ return $('agentName').value.trim() || 'Ava'; }
+function addMsg(role, text){
+  const d = document.createElement('div'); d.className = 'msg ' + role;
+  if(role !== 'sys'){ const w = document.createElement('span'); w.className='who'; w.textContent = role==='agent' ? agent()+' (AI)' : 'Caller'; d.appendChild(w); }
+  d.appendChild(document.createTextNode(text));
+  $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight;
+}
+function logEvt(kind, name, payload){
+  const d = document.createElement('div'); d.className = 'evt ' + (kind||'');
+  const b = document.createElement('b'); b.textContent = new Date().toLocaleTimeString('en-AU') + '  ' + name; d.appendChild(b);
+  const p = document.createElement('pre'); p.textContent = JSON.stringify(payload, null, 2); d.appendChild(p);
+  $('log').prepend(d);
+}
+function renderRecord(){
+  const r = $('record'); r.innerHTML = '';
+  Object.entries(state.record).forEach(([k,v])=>{ const a=document.createElement('span'); a.textContent=k; const b=document.createElement('span'); b.textContent=v; r.append(a,b); });
+}
+function setChips(list){
+  const c = $('chips'); c.innerHTML='';
+  (list || ["What services do you offer?","When is my tax return due?","What documents do I need?","Book an appointment","Where is my tax return?","How much do you charge?","Talk to a person"]).forEach(t=>{
+    const s=document.createElement('span'); s.className='chip'; s.textContent=t; s.onclick=()=>handleUser(t); c.appendChild(s);
+  });
+}
+
+// ---------------- Speech synthesis ---
+let voices = [];
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  voices = speechSynthesis.getVoices();
+  const sel = $('voiceSel'); const cur = sel.value; sel.innerHTML='';
+  const sorted = voices.slice().sort((a,b)=> (b.lang==='en-AU') - (a.lang==='en-AU') || a.lang.localeCompare(b.lang));
+  sorted.filter(v=>v.lang.startsWith('en')).forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); });
+  if(cur) sel.value = cur;
+}
+function speak(text){
+  return new Promise(res=>{
+    if($('speakSel').value!=='1' || !('speechSynthesis' in window)) return res();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voices.find(v=>v.name===$('voiceSel').value); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-AU';
+    u.rate = 1.02; u.onend = res; u.onerror = res;
+    speechSynthesis.speak(u);
+  });
+}
+async function say(text){ addMsg('agent', text); history.push({role:'assistant', content:text}); $('callState').textContent='Speaking'; await speak(text); $('callState').textContent='Ready'; }
+
+// ---------------- Speech recognition -
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if(SR){
+  rec = new SR(); rec.lang='en-AU'; rec.interimResults=true; rec.continuous=false;
+  rec.onresult = e => {
+    let interim='', final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) final+=t; else interim+=t; }
+    $('interim').textContent = interim;
+    if(final){ $('interim').textContent=''; handleUser(final.trim()); }
+  };
+  rec.onend = ()=>{ listening=false; $('mic').classList.remove('listening'); if($('callState').textContent==='Listening') $('callState').textContent='Ready'; };
+  rec.onerror = e => { addMsg('sys', 'Mic: ' + e.error + (e.error==='not-allowed' ? ' – allow microphone access, or type instead.' : '')); };
+  $('speechBadge').textContent='Speech: mic + voice ready'; $('speechBadge').classList.add('on');
+} else {
+  $('speechBadge').textContent='Speech input unsupported – use Chrome/Edge, or type';
+}
+$('mic').onclick = ()=>{
+  if(!rec){ addMsg('sys','Speech recognition is not available in this browser. Type your message instead.'); return; }
+  if(listening){ rec.stop(); return; }
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  try{ rec.start(); listening=true; $('mic').classList.add('listening'); $('callState').textContent='Listening'; }catch(err){ /* already started */ }
+};
+
+// ---------------- NLU (rule/intent) --
+const has = (t, words) => words.some(w => t.includes(w));
+function detectIntent(t){
+  if(has(t,['person','human','someone','agent','accountant','transfer','speak to','talk to','operator','real person'])) return 'handoff';
+  if(has(t,['book','appointment','meeting','schedule','consult','see someone','come in','available'])) return 'book';
+  if(has(t,['where is my','status','progress','update on my','refund','check on my'])) return has(t,['refund']) && !has(t,['where','status']) ? 'refund' : 'status';
+  if(has(t,['due','deadline','when do i','lodge by','cut off','cutoff','bas due','dates'])) return 'deadlines';
+  if(has(t,['document','bring','need to provide','paperwork','checklist','receipts'])) return 'documents';
+  if(has(t,['cost','price','charge','fee','how much','quote'])) return 'pricing';
+  if(has(t,['hours','open','close','opening'])) return 'hours';
+  if(has(t,['service','offer','do you do','help with','bas','gst','bookkeeping','company','trust','sole trader','abn'])) return 'services';
+  if(has(t,['bye','that\'s all','thats all','no thanks','nothing else','goodbye','cheers'])) return 'bye';
+  if(/\b(hi|hello|hey|g'day|good morning|good afternoon)\b/.test(t)) return 'greet';
+  return 'unknown';
+}
+const extractPhone = t => { const m = t.replace(/[\s-]/g,'').match(/(\+?61|0)\d{8,9}/); return m ? m[0] : null; };
+const extractEmail = t => { const m = t.replace(/ at /g,'@').replace(/ dot /g,'.').match(/[\w.+-]+@[\w-]+\.[\w.]+/); return m ? m[0] : null; };
+const yes = t => has(t,['yes','yeah','yep','sure','correct','please','ok','okay','sounds good','that works','perfect']);
+const no = t => has(t,['no','nope','not really','don\'t']);
+
+// ---------------- Dialogue manager ---
+async function ruleEngine(raw){
+  const t = raw.toLowerCase();
+  // ---- active slot-filling flows ----
+  if(state.flow === 'book'){
+    const d = state.data;
+    if(state.step==='service'){ d.service = raw; state.record['Service']=raw; state.step='name'; return "Thanks. What's your full name?"; }
+    if(state.step==='name'){ d.name = raw.replace(/^(my name is|it's|i am|i'm)\s*/i,''); state.record['Name']=d.name; state.step='phone'; return "Nice to meet you, " + d.name.split(' ')[0] + ". What's the best mobile number to reach you?"; }
+    if(state.step==='phone'){ const p = extractPhone(raw); if(!p) return "Sorry, I didn't catch a valid Australian number. Could you say it again, digit by digit?"; d.phone=p; state.record['Mobile']=p; state.step='email'; return "Got it, " + p.split('').join(' ') + ". And your email address, so we can send the confirmation and document checklist?"; }
+    if(state.step==='email'){ const e = extractEmail(t); d.email = e || raw; state.record['Email']=d.email; state.step='slot';
+      logEvt('', 'calendar.check_availability', {calendar:'tax-team', range:'next 7 days', found:SLOTS.length});
+      return "Thanks. I have these times free: " + SLOTS.slice(0,3).join(', ') + ". Which works best?"; }
+    if(state.step==='slot'){
+      const pick = SLOTS.find(s => t.includes(s.split(' ')[0].toLowerCase()) && (t.includes(s.split(' ')[1].split(':')[0]) || !SLOTS.filter(x=>x.split(' ')[0]===s.split(' ')[0]).slice(1).length))
+                || SLOTS.find(s => t.includes(s.split(' ')[0].toLowerCase()))
+                || (has(t,['first','earliest']) ? SLOTS[0] : null);
+      if(!pick) return "I can do " + SLOTS.join(', ') + ". Which one suits you?";
+      d.slot = pick; state.step='confirm';
+      return "Just to confirm: " + (/^[aeiou]/i.test(d.service)?"an ":"a ") + d.service + " appointment for " + d.name + " on " + pick + ", with confirmation sent to " + d.email + ". Shall I book it?";
+    }
+    if(state.step==='confirm'){
+      if(yes(t)){
+        const ref = 'BK-' + Math.floor(1000+Math.random()*9000);
+        state.record['Booking']=d.slot+' ('+ref+')'; state.record['Intent']='New appointment';
+        logEvt('', 'calendar.create_event', {ref, when:d.slot, attendee:d.name, service:d.service});
+        logEvt('', 'crm.upsert_contact', {name:d.name, phone:d.phone, email:d.email, source:'AI voice agent', tag:'tax-'+(d.service||'').toLowerCase().replace(/\W+/g,'-')});
+        logEvt('tax', 'tax.create_client_job', {client:d.name, job_type:d.service, financial_year:'FY'+fy(), status:'awaiting documents'});
+        logEvt('tax', 'messaging.send_document_checklist', {to:[d.phone, d.email], template:'individual_return_checklist'});
+        state.flow=null; state.step=null; setChips();
+        return "You're booked for " + d.slot + ". Your reference is " + ref.split('').join(' ') + ". I've sent a confirmation and a document checklist to your phone and email. Is there anything else I can help with?";
+      }
+      if(no(t)){ state.step='slot'; return "No problem. Which other time would suit? I have " + SLOTS.join(', ') + "."; }
+      return "Sorry, should I go ahead and book that? Yes or no?";
+    }
+  }
+  if(state.flow === 'status'){
+    if(state.step==='name'){ state.data.name = raw; state.record['Name']=raw; state.step='ref'; return "Thanks. And your client reference number? For this demo, try 1001, 1002 or 1003."; }
+    if(state.step==='ref'){
+      const m = t.replace(/\s/g,'').match(/\d{3,6}/); const r = m && MOCK_RETURNS[m[0]];
+      logEvt('tax', 'tax.lookup_return_status', {client:state.data.name, ref:m?m[0]:null, found:!!r});
+      state.flow=null; state.step=null; setChips();
+      if(r){ state.record['Return status']=r; return "Thanks, " + state.data.name.split(' ')[0] + ". Your return is " + r + ". Anything else I can help with?"; }
+      state.record['Intent']='Status query – needs follow-up';
+      logEvt('handoff', 'ticket.create', {type:'status_followup', client:state.data.name, ref:m?m[0]:null});
+      return "I couldn't find that reference, so I've created a follow-up ticket and someone from the team will call you back within one business day. Anything else?";
+    }
+  }
+  if(state.flow === 'handoff' && state.step==='reason'){
+    state.record['Handoff reason']=raw;
+    logEvt('handoff', 'telephony.warm_transfer', {to:'Tax team queue', summary:raw, caller:state.record['Name']||'unknown'});
+    state.flow=null; state.step=null;
+    return "Thanks. I'm transferring you now and passing on a summary so you won't need to repeat yourself. If no one is free, they'll call you back. (Demo: the call would transfer here.)";
+  }
+  if(state.flow === 'pricing'){
+    state.flow=null;
+    if(has(t,['call','book','discovery','appointment'])) return startBooking();
+    if(has(t,['quote','email','send'])){ logEvt('', 'crm.create_lead', {type:'quote_request', note:'Caller requested a fee quote'}); return "Done. I've logged a quote request and the team will be in touch. Anything else?"; }
+  }
+
+  // ---- fresh intent ----
+  const intent = detectIntent(t);
+  state.record['Last intent'] = intent; renderRecord();
+  switch(intent){
+    case 'greet': return "Hi there! I can help with tax questions, deadlines, document checklists, booking an appointment or checking on your return. What can I do for you?";
+    case 'services': return KB.services + " Would you like to book a time with the team?";
+    case 'deadlines': return KB.deadlines;
+    case 'documents': logEvt('tax','kb.lookup',{topic:'documents_checklist'}); return KB.documents;
+    case 'pricing': state.flow='pricing'; return KB.pricing;
+    case 'hours': return KB.hours;
+    case 'refund': return KB.refund;
+    case 'book': return startBooking();
+    case 'status': state.flow='status'; state.step='name'; return "Sure, I can check that. What name is the return under?";
+    case 'handoff': state.flow='handoff'; state.step='reason'; return "Of course. Briefly, what's it about, so I can brief the team member before I put you through?";
+    case 'bye':
+      logEvt('', 'call.summary', {summary: summarise(), record: state.record});
+      return "Thanks for calling " + biz() + ". Have a great day!";
+    default:
+      return "Sorry, I'm not sure I followed. I can help with tax deadlines, the documents you'll need, booking an appointment, checking your return, or putting you through to the team. Which would you like?";
+  }
+}
+function startBooking(){
+  state.flow='book'; state.step='service'; state.data={};
+  setChips(["Individual tax return","Sole trader / business return","BAS / GST","Bookkeeping"]);
+  return "Happy to book that in. What's the appointment for? For example, an individual tax return, a business return, BAS, or bookkeeping.";
+}
+function fy(){ const d=new Date(); const y=d.getMonth()>=6?d.getFullYear()+1:d.getFullYear(); return String(y-1).slice(2)+'/'+String(y).slice(2); }
+function summarise(){ return history.filter(h=>h.role==='user').map(h=>h.content).join(' | ').slice(0,300); }
+
+// ---------------- Optional LLM mode --
+const SYSTEM_PROMPT = () => `You are ${agent()}, the friendly AI phone receptionist for ${biz()}, an Australian tax and accounting practice. Speak in short, natural spoken sentences (max 2-3), Australian English.
+You can: answer general tax questions using public ATO guidance (always add that it's general information, not advice), explain documents needed, book appointments, check return status, take messages, and transfer to a human.
+Knowledge: ${JSON.stringify(KB)}
+Available mock slots: ${SLOTS.join(', ')}.
+Never invent fees or give personal tax advice. Collect name, mobile, email and service before booking, and confirm before booking.
+Respond ONLY as JSON: {"reply": "<what you say>", "action": null | {"name": "book_appointment"|"lookup_return_status"|"create_lead"|"transfer_to_human"|"send_document_checklist", "args": {...}}}`;
+async function llm(userText){
+  const body = { model: $('model').value || 'gpt-4o-mini', temperature: 0.4, response_format:{type:'json_object'},
+    messages: [{role:'system', content:SYSTEM_PROMPT()}, ...history.slice(-16)] };
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('apiKey').value.trim()}, body:JSON.stringify(body) });
+  if(!r.ok) throw new Error('OpenAI ' + r.status);
+  const j = await r.json(); let out;
+  try{ out = JSON.parse(j.choices[0].message.content); }catch(e){ out = {reply:j.choices[0].message.content}; }
+  if(out.action && out.action.name){ logEvt(out.action.name.includes('transfer')?'handoff':(out.action.name.includes('return')||out.action.name.includes('checklist')?'tax':''), out.action.name, out.action.args||{}); }
+  return out.reply || "Sorry, could you say that again?";
+}
+
+// ---------------- Main handler -------
+let busy=false;
+async function handleUser(text){
+  if(!text || busy) return; busy=true;
+  addMsg('user', text); history.push({role:'user', content:text});
+  $('callState').textContent='Thinking';
+  let reply;
+  try{
+    if($('apiKey').value.trim()){ reply = await llm(text); }
+    else reply = await ruleEngine(text);
+  }catch(err){
+    addMsg('sys', 'LLM error (' + err.message + '), falling back to offline rule engine.');
+    reply = await ruleEngine(text);
+  }
+  renderRecord(); busy=false;
+  await say(reply);
+}
+function updateMode(){ const on=!!$('apiKey').value.trim(); $('modeBadge').textContent = on ? 'AI mode · OpenAI' : 'Demo mode · built-in flow'; $('modeBadge').classList.toggle('on', on); }
+async function newCall(){
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  state = freshState(); history=[]; $('chat').innerHTML=''; $('log').innerHTML=''; setChips(); renderRecord();
+  $('bizTitle').textContent = biz();
+  addMsg('sys','Inbound call connected');
+  logEvt('', 'call.started', {from:'+61 4XX XXX XXX (demo)', to:biz()+' main line'});
+  await say("G'day, thanks for calling " + biz() + ". I'm " + agent() + ", the AI assistant. I can help with tax deadlines, document checklists, booking an appointment or checking on your return. How can I help today?");
+}
+
+// ---------------- Wire up -----------
+$('sendBtn').onclick = ()=>{ const v=$('textIn').value.trim(); $('textIn').value=''; handleUser(v); };
+$('textIn').addEventListener('keydown', e=>{ if(e.key==='Enter'){ $('sendBtn').click(); } });
+$('resetBtn').onclick = newCall;
+$('apiKey').addEventListener('input', updateMode);
+$('bizName').addEventListener('input', ()=>{ $('bizTitle').textContent = biz(); });
+if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+window.__poc = { handleUser, ruleEngine, getState:()=>state };
+newCall();
+})();
+</script>
+</body>
+</html>
