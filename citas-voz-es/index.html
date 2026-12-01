@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agente de voz IA para concertar citas · Demo</title>
+<style>
+  :root{--bg:#0c1117;--panel:#121a24;--panel2:#18222f;--line:#263447;--text:#eef3fa;--muted:#94a5bb;--brand:#f97316;--brand2:#facc15;--ok:#22c55e;--warn:#f59e0b;--blue:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1100px 600px at 90% -10%,#f9731633,transparent),var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 26px;border-bottom:1px solid var(--line);background:#0c1117cc;backdrop-filter:blur(6px);position:sticky;top:0;z-index:5}
+  .logo{display:flex;gap:12px;align-items:center}
+  .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-weight:800;color:#2a1300}
+  .logo h1{font-size:17px;margin:0}.logo small{color:var(--muted);display:block;font-size:12px}
+  .badge{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.on{border-color:#22c55e66;color:#86efac}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{background:var(--panel2);color:var(--muted);border:0;padding:7px 12px;font-size:12.5px;cursor:pointer}
+  .seg button.active{background:linear-gradient(135deg,var(--brand),#ea580c);color:#fff}
+  main{display:grid;grid-template-columns:1.25fr .95fr;gap:20px;padding:20px 26px;max-width:1400px;margin:0 auto}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .card h2{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card h2 .r{text-transform:none;letter-spacing:0;font-size:11.5px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);background:#0f1620}
+  .toolbar label{font-size:12px;color:var(--muted)}
+  #steps{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;border-bottom:1px solid var(--line)}
+  .step{font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .step.done{border-color:#22c55e66;color:#86efac}.step.cur{border-color:var(--brand);color:#fdba74;background:#f9731618}
+  #chat{height:400px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:84%;padding:10px 14px;border-radius:14px;line-height:1.45;font-size:14.5px;white-space:pre-wrap}
+  .msg.agent{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+  .msg.user{background:linear-gradient(135deg,#ea580c,#c2410c);align-self:flex-end;border-top-right-radius:4px}
+  .msg.sys{align-self:center;font-size:12px;color:var(--muted);background:none;padding:2px;text-align:center}
+  .msg .who{font-size:11px;opacity:.7;display:block;margin-bottom:3px}
+  #interim{padding:0 18px 8px;color:var(--muted);font-style:italic;font-size:13px;min-height:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+  .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:#0f1620;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .chip:hover{color:var(--text);border-color:var(--brand)}
+  .controls{display:flex;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);background:#0f1620}
+  #mic{width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--brand),#ea580c);color:#fff;font-size:26px;flex:none;transition:transform .15s}
+  #mic:hover{transform:scale(1.05)}
+  #mic.listening{background:linear-gradient(135deg,#ef4444,#b91c1c);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #ef444488}70%{box-shadow:0 0 0 16px #ef444400}100%{box-shadow:0 0 0 0 #ef444400}}
+  #textIn{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font-size:14px}
+  button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 13px;cursor:pointer;font-size:13px;white-space:nowrap}
+  button.ghost:hover{border-color:var(--brand)}
+  .side{display:flex;flex-direction:column;gap:20px}
+  #log{height:240px;overflow-y:auto;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .evt{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#0f1620}
+  .evt b{color:#7dd3fc}.evt pre{margin:6px 0 0;white-space:pre-wrap;color:#cbd5e1}
+  .evt.book{border-left-color:var(--ok)}.evt.book b{color:#86efac}
+  .evt.obj{border-left-color:var(--warn)}.evt.obj b{color:#fcd34d}
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;padding:14px 18px;font-size:13px}
+  .kv span:nth-child(odd){color:var(--muted)}
+  .qa{padding:14px 18px;font-size:13px;line-height:1.5}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:18px;color:#fdba74}.stat span{font-size:11px;color:var(--muted)}
+  .qa ul{margin:6px 0 0;padding-left:18px}.qa li{margin-bottom:4px}
+  .tag{font-size:10.5px;color:var(--warn);border:1px solid #f59e0b55;border-radius:6px;padding:1px 6px;margin-left:6px}
+  .settings{padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .settings label{color:var(--muted);font-size:12px}
+  .settings input,.settings select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .note{color:var(--muted);font-size:11.5px;padding:0 18px 14px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 20px 26px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="mark">IA</div>
+    <div>
+      <h1><span id="bizTitle"></span> · <span data-i="title"></span> <span class="badge" style="vertical-align:middle;margin-left:6px">Demo</span></h1>
+      <small data-i="subtitle"></small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <div class="seg" id="langSeg"><button data-l="es" class="active">ES</button><button data-l="en">EN</button></div>
+    <span class="badge" id="modeBadge"></span>
+    <span class="badge" id="speechBadge"></span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2><span data-i="liveCall"></span> <span class="r" id="callState"></span></h2>
+    <div class="toolbar">
+      <label data-i="callType"></label>
+      <div class="seg" id="dirSeg"><button data-d="in" class="active" data-i="inbound"></button><button data-d="out" data-i="outbound"></button></div>
+      <span style="flex:1"></span>
+      <button class="ghost" id="endBtn" data-i="endCall"></button>
+      <button class="ghost" id="resetBtn" data-i="newCall"></button>
+    </div>
+    <div id="steps"></div>
+    <div id="chat" aria-live="polite"></div>
+    <div id="interim"></div>
+    <div class="chips" id="chips"></div>
+    <div class="controls">
+      <button id="mic" title="">🎙</button>
+      <input id="textIn" />
+      <button class="ghost" id="sendBtn" data-i="send"></button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2><span data-i="qaTitle"></span> <span class="r" data-i="qaSub"></span></h2>
+      <div class="qa" id="qa"></div>
+    </section>
+    <section class="card">
+      <h2><span data-i="eventsTitle"></span> <span class="r" data-i="eventsSub"></span></h2>
+      <div id="log"></div>
+      <div class="note" data-i="eventsNote"></div>
+    </section>
+    <section class="card">
+      <h2 data-i="recordTitle"></h2>
+      <div class="kv" id="record"></div>
+    </section>
+    <section class="card">
+      <h2 data-i="settings"></h2>
+      <div class="settings">
+        <div class="row">
+          <div><label data-i="bizLabel"></label><input id="bizName" /></div>
+          <div><label data-i="agentLabel"></label><input id="agentName" value="Lucía" /></div>
+        </div>
+        <div class="row">
+          <div><label data-i="voiceLabel"></label><select id="voiceSel"></select></div>
+          <div><label data-i="speakLabel"></label><select id="speakSel"><option value="1">✓</option><option value="0">✗</option></select></div>
+        </div>
+        <details><summary style="cursor:pointer;color:var(--muted);font-size:12px" data-i="advanced"></summary>
+          <div style="margin-top:10px"><label data-i="keyLabel"></label><input id="apiKey" type="password" autocomplete="off" /></div>
+          <div style="margin-top:10px"><label data-i="modelLabel"></label><input id="model" value="gpt-4o-mini" /></div>
+        </details>
+      </div>
+    </section>
+  </aside>
+</main>
+<footer><span data-i="footer"></span><br><span style="display:inline-block;margin-top:8px;color:#cbd5e1">Built by <b>UltraGenius Tech</b></span></footer>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+let LANG = 'es', DIR = 'in';
+
+// ---------------- UI text ----------------
+const UI = {
+ es:{title:'Agente de voz IA para citas',subtitle:'Demo interactiva: llamadas entrantes y salientes para concertar citas · pulse el micrófono y hable (Chrome o Edge)',liveCall:'Llamada en directo',callType:'Tipo de llamada:',inbound:'Entrante',outbound:'Saliente',endCall:'Finalizar llamada',newCall:'Nueva llamada',send:'Enviar',
+  qaTitle:'Análisis de llamadas',qaSub:'QA automático',eventsTitle:'Eventos de automatización',eventsSub:'webhooks simulados',eventsNote:'En producción cada evento es una acción real: calendario, CRM, SMS/WhatsApp de confirmación o transferencia a una persona.',
+  recordTitle:'Ficha del cliente capturada',settings:'Ajustes',bizLabel:'Nombre del negocio (se muestra y se dice)',agentLabel:'Nombre del agente',voiceLabel:'Voz',speakLabel:'Leer respuestas en voz alta',advanced:'Avanzado',
+  keyLabel:'Opcional: clave de API de OpenAI para respuestas generadas por IA (solo se guarda en esta pestaña y solo se envía a OpenAI)',modelLabel:'Modelo de OpenAI',keyPh:'Déjelo vacío para usar el flujo integrado',
+  placeholder:'Pulse el micrófono y hable, o escriba aquí y pulse Intro…',micTitle:'Pulse para hablar (también interrumpe al agente)',
+  modeDemo:'Modo demo · flujo integrado',modeAI:'Modo IA · OpenAI',speechOk:'Voz: micrófono listo',speechNo:'Reconocimiento de voz no disponible: use Chrome/Edge o escriba',
+  idle:'En espera',ready:'Lista',listening:'Escuchando',thinking:'Pensando',speaking:'Hablando',ended:'Finalizada',
+  footer:'Demo de ejemplo: el negocio, los horarios disponibles, los clientes y las métricas semanales son datos de muestra. En producción se conecta a su calendario, CRM y telefonía (ElevenLabs Agents o Vapi + Twilio).',
+  bizDefault:'Agenda de Citas',sample:'datos de ejemplo',
+  steps_in:['Saludo','Motivo','Datos','Horario','Confirmación','Cierre'],steps_out:['Presentación','Permiso','Interés','Objeciones','Horario','Confirmación','Cierre']},
+ en:{title:'AI voice agent for appointments',subtitle:'Interactive demo: inbound and outbound calls that book appointments · click the mic and talk (Chrome or Edge)',liveCall:'Live call',callType:'Call type:',inbound:'Inbound',outbound:'Outbound',endCall:'End call',newCall:'New call',send:'Send',
+  qaTitle:'Call analysis',qaSub:'automatic QA',eventsTitle:'Automation events',eventsSub:'simulated webhooks',eventsNote:'In production each event is a real action: calendar, CRM, SMS/WhatsApp confirmation or transfer to a person.',
+  recordTitle:'Captured customer record',settings:'Settings',bizLabel:'Business name (shown and spoken)',agentLabel:'Agent name',voiceLabel:'Voice',speakLabel:'Speak replies aloud',advanced:'Advanced',
+  keyLabel:'Optional: OpenAI API key for AI-generated replies (kept only in this browser tab and sent only to OpenAI)',modelLabel:'OpenAI model',keyPh:'Leave empty to use the built-in flow',
+  placeholder:'Click the mic and speak, or type here and press Enter…',micTitle:'Click to talk (also interrupts the agent)',
+  modeDemo:'Demo mode · built-in flow',modeAI:'AI mode · OpenAI',speechOk:'Speech: mic ready',speechNo:'Speech input unsupported: use Chrome/Edge, or type',
+  idle:'Idle',ready:'Ready',listening:'Listening',thinking:'Thinking',speaking:'Speaking',ended:'Ended',
+  footer:'Sample demo: the business, available times, customers and weekly metrics are sample data. In production it connects to your calendar, CRM and telephony (ElevenLabs Agents or Vapi + Twilio).',
+  bizDefault:'Appointment Desk',sample:'sample data',
+  steps_in:['Greeting','Reason','Details','Time','Confirm','Close'],steps_out:['Intro','Permission','Interest','Objections','Time','Confirm','Close']}
+};
+const u = k => UI[LANG][k];
+
+// ---------------- Mock data (sample) ----------------
+const SLOTS = { es:['martes 10:00','martes 16:30','miércoles 12:00','jueves 9:30','viernes 13:00'], en:['Tuesday 10:00','Tuesday 4:30 pm','Wednesday 12:00','Thursday 9:30','Friday 1:00 pm'] };
+const DAYS = { es:['martes','miércoles','miercoles','jueves','viernes'], en:['tuesday','wednesday','thursday','friday'] };
+const EXISTING = { '600123456':{name:'Marta Gómez',slot_es:'jueves 9:30',slot_en:'Thursday 9:30',ref:'CT-4821'} };
+const OUT_LEAD = { name_es:'Carlos', name_en:'Carlos', reason_es:'pidió información en nuestro formulario web', reason_en:'requested information through our web form' };
+
+// ---------------- Agent lines ----------------
+const L = {
+ es:{
+  greetIn:(b,a)=>`Hola, gracias por llamar a ${b}. Soy ${a}, la asistente virtual. Puedo pedirle una cita, cambiarla o cancelarla. ¿En qué puedo ayudarle?`,
+  greetOut:(b,a)=>`Hola, ¿hablo con ${OUT_LEAD.name_es}? Soy ${a}, asistente virtual de ${b}. Le llamo porque ${OUT_LEAD.reason_es}. ¿Tiene un minuto?`,
+  askReason:'Perfecto. ¿Para qué servicio o motivo sería la cita?',
+  askName:'Gracias. ¿Me dice su nombre y apellido?',
+  askPhone:n=>`Encantada, ${n}. ¿Cuál es el mejor teléfono de contacto?`,
+  badPhone:'Perdone, no he captado bien el número. ¿Me lo repite despacio, cifra a cifra?',
+  offerSlots:s=>`Tengo libre ${s}. ¿Cuál le viene mejor?`,
+  allSlots:s=>`Puedo ofrecerle ${s}. ¿Cuál prefiere?`,
+  confirm:(r,n,s)=>`Para confirmar: cita para ${r}, a nombre de ${n}, el ${s}. ¿Se la reservo?`,
+  booked:(s,ref)=>`Listo, queda reservada para el ${s}. Su referencia es ${ref}. Le envío la confirmación por SMS. ¿Puedo ayudarle en algo más?`,
+  yesNo:'Perdone, ¿le confirmo la cita? ¿Sí o no?',
+  otherSlot:s=>`Sin problema. ¿Qué otro horario le iría bien? Tengo ${s}.`,
+  askExisting:'Claro. ¿Me indica el teléfono con el que reservó? Para la demo, pruebe 600 123 456.',
+  foundExisting:(n,s,ref)=>`Le encuentro, ${n}: tiene cita el ${s}, referencia ${ref}. ¿Quiere cambiarla de día o cancelarla?`,
+  notFound:'No encuentro ninguna cita con ese número. ¿Quiere que le reserve una nueva?',
+  cancelled:'Hecho, la cita queda cancelada y le envío la confirmación por SMS. Si quiere, le busco otro hueco. ¿Algo más?',
+  permissionOk:'Genial, seré breve. Nos gustaría ofrecerle una primera cita sin compromiso para ver su caso con un especialista. ¿Le interesaría?',
+  interestYes:s=>`Estupendo. Tengo libre ${s}. ¿Qué día le viene mejor?`,
+  objTime:'Lo entiendo perfectamente, son solo treinta segundos. Si le parece, le propongo directamente un hueco y usted decide. ¿Le va mejor por la mañana o por la tarde?',
+  objLater:'Sin problema. ¿Le llamo mejor hoy por la tarde o mañana por la mañana?',
+  laterSet:w=>`Perfecto, le llamamos ${w}. Gracias por su tiempo y que tenga un buen día.`,
+  objNo:'Entendido, gracias por decírmelo. ¿Puedo preguntarle si es por el momento o porque ya lo tiene resuelto? Así no le molestamos más de la cuenta.',
+  objNoFinal:'Muchas gracias por su sinceridad. Le doy de baja de las llamadas. Que tenga un buen día.',
+  objWho:b=>`Le llamo de ${b}. Usted dejó sus datos para recibir información y solo quería ofrecerle una cita sin compromiso. ¿Le interesaría?`,
+  objPrice:'El precio depende de cada caso, por eso la primera cita sirve para valorarlo sin compromiso y darle un presupuesto claro. ¿Se la reservo?',
+  morning:'Por la mañana tengo martes a las 10:00 y jueves a las 9:30. ¿Cuál prefiere?',
+  afternoon:'Por la tarde tengo martes a las 16:30 y viernes a las 13:00. ¿Cuál prefiere?',
+  handoff:'Por supuesto, le paso con una persona del equipo y le dejo un resumen para que no tenga que repetir nada. (Demo: aquí se transferiría la llamada.)',
+  price:'El precio depende del servicio, así que prefiero no darle una cifra inventada. Puedo reservarle una cita para que se lo confirmen. ¿Le parece?',
+  hours:'Yo atiendo las 24 horas para reservar, cambiar o cancelar citas. Para lo demás, el equipo le devuelve la llamada en horario laboral.',
+  unknown:'Perdone, no le he entendido bien. Puedo reservar, cambiar o cancelar una cita, o pasarle con una persona. ¿Qué prefiere?',
+  bye:b=>`Gracias por llamar a ${b}. ¡Que tenga un buen día!`,
+  interrupted:'(interrumpido por el cliente)',
+  connectedIn:'Llamada entrante conectada',connectedOut:'Llamada saliente conectada · lead de ejemplo',ended:'Llamada finalizada · análisis generado'
+ },
+ en:{
+  greetIn:(b,a)=>`Hi, thanks for calling ${b}. I'm ${a}, the virtual assistant. I can book, change or cancel an appointment for you. How can I help?`,
+  greetOut:(b,a)=>`Hi, is this ${OUT_LEAD.name_en}? This is ${a}, the virtual assistant at ${b}. I'm calling because you ${OUT_LEAD.reason_en}. Do you have a minute?`,
+  askReason:'Great. What service or reason is the appointment for?',
+  askName:'Thanks. Could I have your full name?',
+  askPhone:n=>`Nice to meet you, ${n}. What's the best phone number to reach you?`,
+  badPhone:"Sorry, I didn't catch that number. Could you repeat it slowly, digit by digit?",
+  offerSlots:s=>`I have ${s} available. Which works best?`,
+  allSlots:s=>`I can offer ${s}. Which do you prefer?`,
+  confirm:(r,n,s)=>`To confirm: an appointment for ${r}, under ${n}, on ${s}. Shall I book it?`,
+  booked:(s,ref)=>`Done, you're booked for ${s}. Your reference is ${ref}. I'm texting you a confirmation. Anything else I can help with?`,
+  yesNo:'Sorry, shall I confirm the appointment? Yes or no?',
+  otherSlot:s=>`No problem. Which other time suits you? I have ${s}.`,
+  askExisting:'Sure. What phone number did you book with? For this demo, try 600 123 456.',
+  foundExisting:(n,s,ref)=>`Found you, ${n}: you're booked for ${s}, reference ${ref}. Would you like to move it or cancel it?`,
+  notFound:"I can't find an appointment under that number. Would you like me to book a new one?",
+  cancelled:"Done, the appointment is cancelled and I'm texting you a confirmation. I can find you another slot if you like. Anything else?",
+  permissionOk:"Great, I'll be quick. We'd like to offer you a free first appointment to look at your case with a specialist. Would you be interested?",
+  interestYes:s=>`Excellent. I have ${s} available. Which day suits you best?`,
+  objTime:"Totally understand, it'll take thirty seconds. How about I just suggest a slot and you decide? Do mornings or afternoons work better?",
+  objLater:'No problem. Shall I call you back this afternoon or tomorrow morning?',
+  laterSet:w=>`Perfect, we'll call you ${w}. Thanks for your time and have a great day.`,
+  objNo:"Understood, thanks for telling me. May I ask if it's the timing, or have you already sorted it out? That way we won't bother you more than needed.",
+  objNoFinal:"Thanks for being honest. I'll take you off our call list. Have a great day.",
+  objWho:b=>`I'm calling from ${b}. You left your details to get information and I just wanted to offer you a free appointment. Would you be interested?`,
+  objPrice:"Pricing depends on each case, which is why the first appointment is free: to assess it and give you a clear quote. Shall I book it?",
+  morning:'In the morning I have Tuesday at 10:00 and Thursday at 9:30. Which do you prefer?',
+  afternoon:'In the afternoon I have Tuesday at 4:30 pm and Friday at 1:00 pm. Which do you prefer?',
+  handoff:"Of course, I'll put you through to someone on the team and pass on a summary so you won't have to repeat yourself. (Demo: the call would transfer here.)",
+  price:"Pricing depends on the service, so I won't guess a number. I can book an appointment so the team can confirm it. Sound good?",
+  hours:"I'm available 24/7 to book, change or cancel appointments. For anything else, the team will call you back during business hours.",
+  unknown:"Sorry, I didn't quite get that. I can book, change or cancel an appointment, or put you through to a person. Which would you like?",
+  bye:b=>`Thanks for calling ${b}. Have a great day!`,
+  interrupted:'(interrupted by the caller)',
+  connectedIn:'Inbound call connected',connectedOut:'Outbound call connected · sample lead',ended:'Call ended · analysis generated'
+ }
+};
+const t_ = () => L[LANG];
+
+// ---------------- State ----------------
+let state, history = [];
+function freshState(){ return { flow:null, step:null, data:{}, stage:0, objections:[], fallbacks:0, interruptions:0, booked:false, turns:0, outcome:null,
+  record:{ [LANG==='es'?'Canal':'Channel']: (DIR==='in'?(LANG==='es'?'Entrante':'Inbound'):(LANG==='es'?'Saliente':'Outbound')) + ' · web demo' } }; }
+function biz(){ return $('bizName').value.trim() || u('bizDefault'); }
+function agent(){ return $('agentName').value.trim() || 'Lucía'; }
+function setState(k){ $('callState').textContent = u(k); $('callState').dataset.k = k; }
+function addMsg(role, text){
+  const d=document.createElement('div'); d.className='msg '+role;
+  if(role!=='sys'){ const w=document.createElement('span'); w.className='who'; w.textContent = role==='agent' ? agent()+' (IA)' : (LANG==='es'?'Cliente':'Caller'); d.appendChild(w); }
+  d.appendChild(document.createTextNode(text)); $('chat').appendChild(d); $('chat').scrollTop=$('chat').scrollHeight;
+}
+function logEvt(kind, name, payload){
+  const d=document.createElement('div'); d.className='evt '+(kind||'');
+  const b=document.createElement('b'); b.textContent=new Date().toLocaleTimeString(LANG==='es'?'es-ES':'en-GB')+'  '+name; d.appendChild(b);
+  const p=document.createElement('pre'); p.textContent=JSON.stringify(payload,null,2); d.appendChild(p); $('log').prepend(d);
+}
+function rec(k,v){ state.record[k]=v; renderRecord(); }
+function renderRecord(){ const r=$('record'); r.innerHTML=''; Object.entries(state.record).forEach(([k,v])=>{ const a=document.createElement('span'); a.textContent=k; const b=document.createElement('span'); b.textContent=v; r.append(a,b); }); }
+function renderSteps(){
+  const list = u(DIR==='in'?'steps_in':'steps_out'); const c=$('steps'); c.innerHTML='';
+  list.forEach((s,i)=>{ const e=document.createElement('span'); e.className='step'+(i<state.stage?' done':(i===state.stage?' cur':'')); e.textContent=(i+1)+'. '+s; c.appendChild(e); });
+}
+function stage(n){ state.stage=Math.max(state.stage,n); renderSteps(); }
+function setChips(list){
+  const c=$('chips'); c.innerHTML='';
+  const def = DIR==='in'
+    ? (LANG==='es'?['Quiero pedir una cita','Quiero cambiar mi cita','Quiero cancelar mi cita','¿Cuánto cuesta?','¿Qué horario tienen?','Quiero hablar con una persona']
+                  :['I want to book an appointment','I need to change my appointment','I want to cancel my appointment','How much does it cost?','What are your hours?','I want to talk to a person'])
+    : (LANG==='es'?['Sí, dígame','Ahora no tengo tiempo','¿Quién es usted?','No me interesa','Llámame más tarde','¿Cuánto cuesta?']
+                  :['Yes, go ahead',"I don't have time right now",'Who is this?',"I'm not interested",'Call me later','How much does it cost?']);
+  (list||def).forEach(x=>{ const s=document.createElement('span'); s.className='chip'; s.textContent=x; s.onclick=()=>handleUser(x); c.appendChild(s); });
+}
+
+// ---------------- Speech ----------------
+let voices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  voices=speechSynthesis.getVoices(); const sel=$('voiceSel'); sel.innerHTML='';
+  const pref = LANG==='es'?'es':'en';
+  voices.filter(v=>v.lang.toLowerCase().startsWith(pref)).sort((a,b)=>(b.lang==='es-ES')-(a.lang==='es-ES')||a.lang.localeCompare(b.lang))
+    .forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); });
+}
+let speaking=false;
+function speak(text){
+  return new Promise(res=>{
+    if($('speakSel').value!=='1' || !('speechSynthesis' in window)) return res();
+    speechSynthesis.cancel();
+    const ut=new SpeechSynthesisUtterance(text);
+    const v=voices.find(v=>v.name===$('voiceSel').value); if(v){ ut.voice=v; ut.lang=v.lang; } else ut.lang = LANG==='es'?'es-ES':'en-GB';
+    ut.rate=1.03; speaking=true; ut.onend=()=>{speaking=false;res();}; ut.onerror=()=>{speaking=false;res();};
+    speechSynthesis.speak(ut);
+  });
+}
+async function say(text){ addMsg('agent',text); history.push({role:'assistant',content:text}); setState('speaking'); await speak(text); if($('callState').dataset.k==='speaking') setState('ready'); }
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog=null, listening=false;
+if(SR){
+  recog=new SR(); recog.interimResults=true; recog.continuous=false;
+  recog.onresult=e=>{ let interim='',fin=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=x; else interim+=x; }
+    $('interim').textContent=interim; if(fin){ $('interim').textContent=''; handleUser(fin.trim()); } };
+  recog.onend=()=>{ listening=false; $('mic').classList.remove('listening'); if($('callState').dataset.k==='listening') setState('ready'); };
+  recog.onerror=e=>{ addMsg('sys','Mic: '+e.error+(e.error==='not-allowed'?(LANG==='es'?' – permita el micrófono o escriba.':' – allow microphone access, or type instead.'):'')); };
+}
+$('mic').onclick=()=>{
+  if(!recog){ addMsg('sys', u('speechNo')); return; }
+  if(listening){ recog.stop(); return; }
+  if('speechSynthesis' in window && speaking){ speechSynthesis.cancel(); speaking=false; state.interruptions++; addMsg('sys', t_().interrupted); logEvt('obj','turn.barge_in',{handled:true}); }
+  recog.lang = LANG==='es'?'es-ES':'en-GB';
+  try{ recog.start(); listening=true; $('mic').classList.add('listening'); setState('listening'); }catch(err){}
+};
+
+// ---------------- NLU ----------------
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const has = (t,w) => w.some(x=>t.includes(norm(x)));
+const YES=['si','sí','claro','vale','de acuerdo','perfecto','adelante','dígame','digame','correcto','me interesa','por favor','venga','yes','yeah','yep','sure','ok','okay','go ahead','sounds good','please','correct','perfect','that works'];
+const NO=['no ','no,','no.','nope','mejor no','not really'];
+const isYes=t=>has(t,YES) && !isNo(t);
+const isNo=t=> t.trim()==='no' || has(t,NO) || has(t,['no me interesa','not interested']);
+function intent(t){
+  if(has(t,['persona','humano','alguien','operador','encargado','person','human','someone','operator','real person','talk to a'])) return 'handoff';
+  if(has(t,['cancel','anular'])) return 'cancel';
+  if(has(t,['cambiar','mover','modificar','reprogramar','change','move','reschedule'])) return 'change';
+  if(has(t,['cita','reserv','hueco','agendar','book','appointment','schedule','available','disponib'])) return 'book';
+  if(has(t,['cuanto','precio','cuesta','tarifa','presupuesto','cost','price','how much','fee','quote'])) return 'price';
+  if(has(t,['horario','abr','cierr','hours','open','close'])) return 'hours';
+  if(has(t,['adios','gracias, nada','nada mas','eso es todo','hasta luego','bye','goodbye',"that's all",'nothing else'])) return 'bye';
+  if(/\b(hola|buenas|buenos dias|hi|hello|hey)\b/.test(t)) return 'greet';
+  return 'unknown';
+}
+const phone = s => { const m=s.replace(/[\s.\-()]/g,'').match(/(\+?\d{9,13})/); return m?m[1]:null; };
+const slotsText = n => SLOTS[LANG].slice(0,n||3).join(', ');
+const slotHour = s => { const m=s.match(/(\d{1,2}):(\d{2})(\s*pm)?/); if(!m) return 0; let h=+m[1]; if(m[3]&&h<12) h+=12; return h; };
+function pickSlot(t,period){
+  let S=SLOTS[LANG];
+  if(period){ const f=S.filter(s=> period==='pm' ? slotHour(s)>=13 : slotHour(s)<13); if(f.length) S=f; }
+  const day = DAYS[LANG].find(d=>t.includes(norm(d)));
+  const hr = (t.match(/\b(\d{1,2})(?::|\s|h|$)/)||[])[1];
+  if(day){ const cands=S.filter(s=>norm(s).startsWith(norm(day).slice(0,5))); if(hr){ const m=cands.find(s=>s.includes(hr+':')||s.includes(' '+hr+' ')); if(m) return m; } if(cands.length) return cands[0]; }
+  if(hr){ const m=S.find(s=>s.includes(' '+hr+':')); if(m) return m; }
+  if(has(t,['primer','el primero','cuanto antes','first','earliest','soonest'])) return S[0];
+  return null;
+}
+function objection(t){
+  if(has(t,['no tengo tiempo','ocupad','estoy liad','no puedo hablar','prisa','busy',"don't have time",'no time'])) return 'time';
+  if(has(t,['mas tarde','luego','otro momento','llamame','llameme','later','call me back','another time'])) return 'later';
+  if(has(t,['quien es','quien eres','de donde','de parte de','who is','who are','where are you calling'])) return 'who';
+  if(has(t,['no me interesa','no gracias','not interested','no thanks'])) return 'no';
+  if(has(t,['cuanto','precio','cuesta','cost','price','how much'])) return 'price';
+  return null;
+}
+
+// ---------------- Dialogue manager ----------------
+function startBooking(){ state.flow='book'; state.step='reason'; stage(1); setChips(LANG==='es'?['Primera consulta','Revisión','Valoración','Otro motivo']:['First consultation','Follow-up','Assessment','Something else']); return t_().askReason; }
+function bookingStep(raw,t){
+  const d=state.data, T=t_();
+  if(state.step==='reason'){ d.reason=raw; rec(LANG==='es'?'Motivo':'Reason',raw); state.step='name'; stage(2); setChips([]); return T.askName; }
+  if(state.step==='name'){ d.name=raw.replace(/^(me llamo|soy|mi nombre es|my name is|i am|i'm|it's)\s*/i,''); rec(LANG==='es'?'Nombre':'Name',d.name); state.step='phone'; return T.askPhone(d.name.split(' ')[0]); }
+  if(state.step==='phone'){ const p=phone(raw); if(!p){ state.fallbacks++; return T.badPhone; } d.phone=p; rec(LANG==='es'?'Teléfono':'Phone',p); return toSlot(); }
+  if(state.step==='slot'){
+    if(objection(t)==='price'){ state.objections.push('price'); logEvt('obj','script.objection_handled',{type:'price'}); return T.objPrice.replace(/\s*(¿Se la reservo\?|Shall I book it\?)$/,'')+' '+T.offerSlots(slotsText(3)); }
+    if(has(t,['tarde','afternoon'])) d.period='pm'; else if(has(t,['manana','morning'])) d.period='am';
+    const p=pickSlot(t,d.period); if(!p){ if(d.period==='am') return T.morning; if(d.period==='pm') return T.afternoon; state.fallbacks++; return T.allSlots(SLOTS[LANG].join(', ')); }
+    d.slot=p; state.step='confirm'; stage(DIR==='in'?4:5); setChips(LANG==='es'?['Sí, resérvala','No, otro horario']:['Yes, book it','No, another time']);
+    const rs=d.reason||(LANG==='es'?'primera consulta':'a first consultation');
+    return T.confirm(LANG==='es'? rs.charAt(0).toLowerCase()+rs.slice(1) : rs, d.name||OUT_LEAD['name_'+LANG], p);
+  }
+  if(state.step==='confirm'){
+    if(isYes(t)){
+      const ref='CT-'+Math.floor(1000+Math.random()*9000); state.booked=true; state.outcome='booked';
+      rec(LANG==='es'?'Cita':'Appointment', d.slot+' ('+ref+')');
+      logEvt('book','calendar.create_event',{ref, when:d.slot, attendee:d.name||OUT_LEAD['name_'+LANG], reason:d.reason||'first consultation'});
+      logEvt('','crm.upsert_contact',{name:d.name||OUT_LEAD['name_'+LANG], phone:d.phone||'(lead on file)', source: DIR==='in'?'inbound_call':'outbound_campaign', status:'appointment_booked'});
+      logEvt('','messaging.send_confirmation',{channel:'sms', to:d.phone||'(lead on file)', template:'appointment_confirmation'});
+      state.flow=null; state.step=null; stage(DIR==='in'?5:6); setChips();
+      return T.booked(d.slot, ref);
+    }
+    if(isNo(t)){ state.step='slot'; return T.otherSlot(SLOTS[LANG].join(', ')); }
+    state.fallbacks++; return T.yesNo;
+  }
+}
+function toSlot(){ state.step='slot'; stage(DIR==='in'?3:4); logEvt('','calendar.check_availability',{range:'next 7 days', free:SLOTS[LANG].length, note:u('sample')}); setChips(SLOTS[LANG].slice(0,3)); return t_().offerSlots(slotsText(3)); }
+
+async function ruleEngine(raw){
+  const t=norm(raw), T=t_();
+  // global: handoff always wins
+  if(intent(t)==='handoff'){ stage(DIR==='in'?5:6); logEvt('obj','telephony.warm_transfer',{to:'team queue', summary:history.filter(h=>h.role==='user').map(h=>h.content).join(' | ').slice(0,200)}); state.outcome='transferred'; return T.handoff; }
+
+  // ---- outbound script ----
+  if(DIR==='out' && !(state.flow==='book' && (state.step==='slot'||state.step==='confirm'))){
+    const ob=objection(t);
+    if(state.flow==='later'){ const w=has(t,['manana','tomorrow'])?(LANG==='es'?'mañana por la mañana':'tomorrow morning'):(LANG==='es'?'hoy por la tarde':'this afternoon'); logEvt('','crm.schedule_callback',{lead:OUT_LEAD['name_'+LANG], when:w}); state.outcome='callback'; state.flow='done'; stage(6); return T.laterSet(w); }
+    if(state.flow==='lostReason'){ logEvt('obj','crm.mark_lost',{lead:OUT_LEAD['name_'+LANG], reason:raw, dnc:true}); state.outcome='not_interested'; state.flow='done'; stage(6); return T.objNoFinal; }
+    if(ob){
+      state.objections.push(ob); stage(3); logEvt('obj','script.objection_handled',{type:ob});
+      if(ob==='time'){ state.flow='book'; state.step='slot'; setChips(LANG==='es'?['Por la mañana','Por la tarde']:['Mornings','Afternoons']); return T.objTime; }
+      if(ob==='later'){ state.flow='later'; setChips(LANG==='es'?['Hoy por la tarde','Mañana por la mañana']:['This afternoon','Tomorrow morning']); return T.objLater; }
+      if(ob==='who'){ state.flow='pitch'; return T.objWho(biz()); }
+      if(ob==='no'){ state.flow='lostReason'; setChips(LANG==='es'?['Ya lo tengo resuelto','No es buen momento']:['Already sorted','Bad timing']); return T.objNo; }
+      if(ob==='price'){ state.flow='pitch'; return T.objPrice; }
+    }
+    if(state.stage<=1 && isYes(t)){ stage(2); state.flow='pitch'; setChips(LANG==='es'?['Sí, me interesa','¿Cuánto cuesta?','No me interesa']:["Yes, I'm interested",'How much does it cost?',"I'm not interested"]); return T.permissionOk; }
+    if(state.flow==='pitch' && isYes(t)){ state.flow='book'; state.data.reason = LANG==='es'?'primera consulta':'first consultation'; state.data.name=OUT_LEAD['name_'+LANG]; rec(LANG==='es'?'Nombre':'Name', state.data.name); return toSlot(); }
+    if(state.flow==='pitch' && isNo(t)){ state.objections.push('no'); state.flow='lostReason'; return T.objNo; }
+  }
+
+  if(state.flow==='book') return bookingStep(raw,t);
+
+  // ---- change / cancel existing ----
+  if(state.flow==='existing'){
+    if(state.step==='phone'){
+      const p=phone(raw); const ap=p && EXISTING[p.replace(/^\+?34/,'')];
+      logEvt('','calendar.find_appointment',{phone:p, found:!!ap});
+      if(!ap){ state.flow=null; state.fallbacks++; return T.notFound; }
+      state.data.ex=ap; state.step='action'; rec(LANG==='es'?'Nombre':'Name',ap.name); rec(LANG==='es'?'Cita actual':'Current appt',ap['slot_'+LANG]+' ('+ap.ref+')'); stage(3);
+      setChips(LANG==='es'?['Cambiarla de día','Cancelarla']:['Move it','Cancel it']);
+      return T.foundExisting(ap.name.split(' ')[0], ap['slot_'+LANG], ap.ref);
+    }
+    if(state.step==='action'){
+      const ex=state.data.ex;
+      if(has(t,['cancel','anular'])){ logEvt('obj','calendar.cancel_event',{ref:ex.ref}); logEvt('','messaging.send_confirmation',{channel:'sms',template:'appointment_cancelled'}); state.flow=null; state.outcome='cancelled'; stage(5); setChips(); return T.cancelled; }
+      state.flow='book'; state.data.name=ex.name; state.data.reason=LANG==='es'?'cambio de cita '+ex.ref:'rescheduling '+ex.ref; logEvt('','calendar.release_slot',{ref:ex.ref, old:ex['slot_'+LANG]}); return toSlot();
+    }
+  }
+
+  const it=intent(t); rec(LANG==='es'?'Última intención':'Last intent', it);
+  switch(it){
+    case 'book': return startBooking();
+    case 'change': case 'cancel': state.flow='existing'; state.step='phone'; stage(1); setChips(['600 123 456']); return T.askExisting;
+    case 'price': return T.price;
+    case 'hours': return T.hours;
+    case 'greet': return DIR==='in'?T.greetIn(biz(),agent()):T.permissionOk;
+    case 'bye': state.outcome=state.outcome||'ended'; return T.bye(biz());
+    default:
+      if(DIR==='in' && isYes(t)) return startBooking();
+      state.fallbacks++; return T.unknown;
+  }
+}
+
+// ---------------- Optional LLM ----------------
+const SYSTEM_PROMPT=()=>`You are ${agent()}, the AI phone agent for ${biz()}. Reply in ${LANG==='es'?'Spanish (Spain)':'English'} with short, natural spoken sentences (max 2).
+Call direction: ${DIR==='in'?'INBOUND: help the caller book, change or cancel an appointment.':'OUTBOUND: you are calling a lead named '+OUT_LEAD['name_'+LANG]+' who '+OUT_LEAD['reason_'+LANG]+'. Goal: book a free first appointment. Handle objections politely (no time, call later, not interested, price, who are you) and always steer back to the goal, but respect a firm no.'}
+Follow the script: greet, reason, name, phone, offer times, confirm, close. Available sample slots: ${SLOTS[LANG].join(', ')}. Never invent prices. Always confirm before booking.
+Respond ONLY as JSON: {"reply":"...","action":null|{"name":"book_appointment"|"cancel_appointment"|"schedule_callback"|"transfer_to_human"|"mark_lost","args":{}}}`;
+async function llm(){
+  const body={model:$('model').value||'gpt-4o-mini',temperature:0.4,response_format:{type:'json_object'},messages:[{role:'system',content:SYSTEM_PROMPT()},...history.slice(-16)]};
+  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('apiKey').value.trim()},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('OpenAI '+r.status);
+  const j=await r.json(); let out; try{ out=JSON.parse(j.choices[0].message.content); }catch(e){ out={reply:j.choices[0].message.content}; }
+  if(out.action&&out.action.name){ if(out.action.name==='book_appointment'){ state.booked=true; state.outcome='booked'; } logEvt(out.action.name.includes('book')?'book':'', out.action.name, out.action.args||{}); }
+  return out.reply || (LANG==='es'?'Perdone, ¿me lo repite?':'Sorry, could you say that again?');
+}
+
+// ---------------- Call analysis ----------------
+function renderQA(callDone){
+  const es=LANG==='es'; const q=$('qa'); const S=state;
+  let html='';
+  if(callDone){
+    const outcomeTxt={booked:es?'Cita reservada':'Appointment booked',cancelled:es?'Cita cancelada':'Appointment cancelled',callback:es?'Rellamada programada':'Callback scheduled',not_interested:es?'No interesado (baja)':'Not interested (opted out)',transferred:es?'Transferida a persona':'Transferred to a person',ended:es?'Sin resultado':'No outcome'}[S.outcome||'ended'];
+    const score=Math.max(0,Math.min(100, 60 + (S.booked?30:0) + (S.outcome==='callback'?15:0) + S.objections.length*5 - S.fallbacks*10));
+    const tips=[];
+    if(S.fallbacks) tips.push(es?`${S.fallbacks} respuesta(s) no entendida(s): añadir variantes al prompt/intents.`:`${S.fallbacks} misunderstood turn(s): add variants to the prompt/intents.`);
+    if(S.objections.length) tips.push(es?`Objeciones gestionadas: ${S.objections.join(', ')}.`:`Objections handled: ${S.objections.join(', ')}.`);
+    if(S.interruptions) tips.push(es?`${S.interruptions} interrupción(es) del cliente gestionada(s) sin perder el hilo.`:`${S.interruptions} caller interruption(s) handled without losing the thread.`);
+    if(!S.booked && S.outcome!=='cancelled') tips.push(es?'No se cerró cita: revisar el paso del guion donde se perdió el objetivo.':'No booking: review the script step where the goal was lost.');
+    if(!tips.length) tips.push(es?'Llamada limpia, sin incidencias.':'Clean call, no issues.');
+    html+=`<div style="margin-bottom:12px"><b>${es?'Esta llamada':'This call'}</b><div class="stats" style="margin-top:6px">
+      <div class="stat"><b>${S.turns}</b><span>${es?'turnos':'turns'}</span></div><div class="stat"><b>${score}</b><span>${es?'puntuación QA':'QA score'}</span></div>
+      <div class="stat"><b>${S.objections.length}</b><span>${es?'objeciones':'objections'}</span></div><div class="stat"><b>${S.fallbacks}</b><span>${es?'no entendidos':'misses'}</span></div></div>
+      ${es?'Resultado':'Outcome'}: <b>${outcomeTxt}</b><ul>${tips.map(x=>'<li>'+x+'</li>').join('')}</ul></div>`;
+    logEvt('','analysis.call_scored',{outcome:S.outcome||'ended',qa_score:score,turns:S.turns,objections:S.objections,fallbacks:S.fallbacks,interruptions:S.interruptions});
+  }
+  html+=`<b>${es?'Informe semanal automático':'Automatic weekly report'}</b><span class="tag">${u('sample')}</span>
+   <div class="stats" style="margin-top:6px"><div class="stat"><b>312</b><span>${es?'llamadas':'calls'}</span></div><div class="stat"><b>41%</b><span>${es?'citas':'booked'}</span></div><div class="stat"><b>2:14</b><span>${es?'duración media':'avg length'}</span></div><div class="stat"><b>6%</b><span>${es?'transferidas':'transferred'}</span></div></div>
+   <ul><li>${es?'Punto de abandono nº1: objeción de precio en llamadas salientes (23 llamadas) → propuesta: mencionar antes la primera cita sin compromiso.':'Top drop-off: price objection on outbound calls (23 calls) → suggestion: mention the free first appointment earlier.'}</li>
+   <li>${es?'14 llamadas con interrupciones solapadas → ajustar sensibilidad de turno.':'14 calls with overlapping interruptions → tune turn-taking sensitivity.'}</li>
+   <li>${es?'9 números de teléfono mal capturados → pedir confirmación cifra a cifra.':'9 phone numbers mis-captured → ask for digit-by-digit confirmation.'}</li></ul>`;
+  q.innerHTML=html;
+}
+
+// ---------------- Main ----------------
+let busy=false, ended=false;
+async function handleUser(text){
+  if(!text||busy) return; if(ended){ await newCall(); }
+  busy=true; state.turns++;
+  addMsg('user',text); history.push({role:'user',content:text}); setState('thinking');
+  let reply;
+  try{ reply = $('apiKey').value.trim() ? await llm() : await ruleEngine(text); }
+  catch(err){ addMsg('sys',(LANG==='es'?'Error del LLM (':'LLM error (')+err.message+(LANG==='es'?'), uso el flujo integrado.':'), using the built-in flow.')); reply=await ruleEngine(text); }
+  renderRecord(); busy=false; await say(reply);
+  if(state.flow==='done' || /buen d[ií]a|great day/i.test(reply)) endCall();
+}
+function endCall(){ if(ended) return; ended=true; if('speechSynthesis' in window && !speaking) speechSynthesis.cancel(); addMsg('sys',t_().ended); logEvt('','call.ended',{direction:DIR, record:state.record}); renderQA(true); setState('ended'); }
+async function newCall(){
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  ended=false; state=freshState(); history=[]; $('chat').innerHTML=''; $('log').innerHTML=''; renderSteps(); setChips(); renderRecord(); renderQA(false);
+  $('bizTitle').textContent=biz();
+  addMsg('sys', DIR==='in'?t_().connectedIn:t_().connectedOut);
+  logEvt('','call.started', DIR==='in'?{direction:'inbound', from:'+34 6XX XXX XXX (demo)'}:{direction:'outbound', to:OUT_LEAD['name_'+LANG]+' (sample lead)', campaign:'web_form_leads'});
+  await say(DIR==='in'?t_().greetIn(biz(),agent()):t_().greetOut(biz(),agent()));
+}
+function applyLang(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-i]').forEach(e=>{ e.textContent=u(e.dataset.i); });
+  $('textIn').placeholder=u('placeholder'); $('mic').title=u('micTitle'); $('apiKey').placeholder=u('keyPh');
+  const cur=$('bizName').value.trim(); if(!cur || cur===UI.es.bizDefault || cur===UI.en.bizDefault) $('bizName').value=u('bizDefault');
+  $('speechBadge').textContent = SR?u('speechOk'):u('speechNo'); $('speechBadge').classList.toggle('on',!!SR);
+  updateMode(); loadVoices();
+}
+function updateMode(){ const on=!!$('apiKey').value.trim(); $('modeBadge').textContent=on?u('modeAI'):u('modeDemo'); $('modeBadge').classList.toggle('on',on); }
+
+$('langSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; $('langSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b)); applyLang(); newCall(); });
+$('dirSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ DIR=b.dataset.d; $('dirSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b)); newCall(); });
+$('sendBtn').onclick=()=>{ const v=$('textIn').value.trim(); $('textIn').value=''; handleUser(v); };
+$('textIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('sendBtn').click(); });
+$('resetBtn').onclick=newCall; $('endBtn').onclick=endCall;
+$('apiKey').addEventListener('input',updateMode);
+$('bizName').addEventListener('input',()=>{ $('bizTitle').textContent=biz(); });
+if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=loadVoices; }
+state=freshState(); applyLang();
+window.__poc={handleUser,ruleEngine,getState:()=>state,setDir:d=>{DIR=d;},setLang:l=>{LANG=l;applyLang();},newCall};
+newCall();
+})();
+</script>
+</body>
+</html>
