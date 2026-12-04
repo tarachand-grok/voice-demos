@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Radha – Real-Time Hinglish Voice Assistant Demo</title>
+<style>
+  :root{--bg:#0d0b16;--panel:#16122a;--panel2:#1e1938;--line:#2f2852;--text:#f1edff;--muted:#a59cc8;--brand:#f97316;--brand2:#a855f7;--ok:#22c55e;--warn:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans Devanagari",sans-serif;background:radial-gradient(1100px 600px at 0% -10%,#7c2d1255,transparent),radial-gradient(900px 500px at 100% 0%,#581c8755,transparent),var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:18px 28px;border-bottom:1px solid var(--line);background:#0d0b16cc;backdrop-filter:blur(6px);position:sticky;top:0;z-index:5}
+  .logo{display:flex;gap:12px;align-items:center}
+  .mark{width:42px;height:42px;border-radius:50%;background:conic-gradient(from 200deg,var(--brand),var(--brand2),var(--brand));display:grid;place-items:center;font-weight:800;color:#1a0b00;font-size:18px}
+  .logo h1{font-size:17px;margin:0}
+  .logo small{color:var(--muted);display:block;font-size:12px}
+  .badge{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.on{border-color:#22c55e66;color:#86efac}
+  main{display:grid;grid-template-columns:1.25fr .9fr;gap:20px;padding:22px 28px;max-width:1400px;margin:0 auto}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #chat{height:420px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:84%;padding:10px 14px;border-radius:14px;line-height:1.5;font-size:14.5px;white-space:pre-wrap}
+  .msg.agent{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+  .msg.user{background:linear-gradient(135deg,#ea580c,#9333ea);align-self:flex-end;border-top-right-radius:4px}
+  .msg.bc{align-self:flex-start;background:none;border:1px dashed #f9731666;color:#fdba74;font-size:13px;padding:4px 10px;font-style:italic}
+  .msg.sys{align-self:center;font-size:12px;color:var(--muted);background:none;padding:2px}
+  .msg .who{font-size:11px;opacity:.7;display:block;margin-bottom:3px}
+  .msg .tag{font-size:10px;opacity:.75;margin-left:6px;border:1px solid #ffffff33;border-radius:6px;padding:0 5px}
+  #interim{padding:0 18px 10px;color:var(--muted);font-style:italic;font-size:13px;min-height:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+  .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:#120f22;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .chip:hover{color:var(--text);border-color:var(--brand)}
+  .controls{display:flex;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);background:#120f22}
+  #mic{width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--brand),#c2410c);color:#1a0b00;font-size:26px;flex:none;transition:transform .15s}
+  #mic:hover{transform:scale(1.05)}
+  #mic.listening{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #22c55e88}70%{box-shadow:0 0 0 16px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}
+  #textIn{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font-size:14px}
+  button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer;font-size:13px}
+  button.ghost:hover{border-color:var(--brand2)}
+  .side{display:flex;flex-direction:column;gap:20px}
+  .meters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px}
+  .meter{background:#120f22;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .meter b{display:block;font-size:22px;margin-top:2px}
+  .meter span{font-size:11px;color:var(--muted)}
+  .stages{padding:0 18px 14px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+  .stage{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center}
+  .bar{height:8px;border-radius:6px;background:#2a2347;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+  #log{height:230px;overflow-y:auto;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .evt{border:1px solid var(--line);border-left:3px solid var(--brand2);border-radius:8px;padding:6px 10px;margin-bottom:6px;background:#120f22}
+  .evt b{color:#d8b4fe}.evt.turn{border-left-color:var(--ok)}.evt.turn b{color:#86efac}.evt.barge{border-left-color:var(--warn)}.evt.barge b{color:#fcd34d}.evt.bc{border-left-color:var(--brand)}.evt.bc b{color:#fdba74}
+  .evt pre{margin:4px 0 0;white-space:pre-wrap;color:#cbd5e1}
+  .settings{padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .settings label{color:var(--muted);font-size:12px}
+  .settings input,.settings select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .note{color:var(--muted);font-size:11.5px;padding:0 18px 14px;line-height:1.5}
+  .how{padding:12px 18px;font-size:13px;line-height:1.55;color:#ddd6fe}
+  .how ol{margin:6px 0 0;padding-left:18px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 20px 26px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="mark">र</div>
+    <div>
+      <h1><span id="agentTitle">Radha</span> · Real-Time Voice Assistant <span class="badge" style="vertical-align:middle;margin-left:6px">Demo</span></h1>
+      <small>English · हिन्दी · Hinglish · natural turn-taking, “Haan ji” backchannels and barge-in · click the mic once and just talk (Chrome or Edge)</small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge" id="langBadge">Language: auto</span>
+    <span class="badge" id="modeBadge">Demo mode · built-in flow</span>
+    <span class="badge" id="speechBadge">Speech: checking…</span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Live conversation <span id="callState" style="text-transform:none;letter-spacing:0">Idle</span></h2>
+    <div id="chat" aria-live="polite"></div>
+    <div id="interim"></div>
+    <div class="chips" id="chips"></div>
+    <div class="controls">
+      <button id="mic" title="Start / stop the conversation">🎙</button>
+      <input id="textIn" placeholder="Click the mic once and talk, or type here (English, हिन्दी or Hinglish) and press Enter…" />
+      <button class="ghost" id="sendBtn">Send</button>
+      <button class="ghost" id="resetBtn" title="Start over">Restart</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>Turn-taking &amp; latency <span style="text-transform:none;letter-spacing:0;font-size:11px">measured in this browser</span></h2>
+      <div class="meters">
+        <div class="meter"><span>End of speech → first audio</span><b id="mLat">–</b></div>
+        <div class="meter"><span>Barge-ins handled</span><b id="mBarge">0</b></div>
+        <div class="meter"><span>Mid-sentence pauses held</span><b id="mHold">0</b></div>
+      </div>
+      <div class="stages" id="stages"></div>
+      <div class="note">Last turn, as measured here: how long Radha waited for you to finish, how long it took to choose a reply, and how long until the voice started. Browser speech engines are slower than a tuned streaming pipeline, so treat these numbers as an upper bound.</div>
+    </section>
+
+    <section class="card">
+      <h2>Pipeline events</h2>
+      <div id="log"></div>
+    </section>
+
+    <section class="card">
+      <h2>How it behaves</h2>
+      <div class="how">
+        <ol>
+          <li><b>Knows when you've finished.</b> If you pause after a filler or an unfinished phrase (“umm”, “aur”, “matlab”, “ki”, “and”, “because”), it waits longer. If the sentence is clearly complete, it replies fast.</li>
+          <li><b>“Haan ji” while listening.</b> During a long turn, a short pause gets a quiet backchannel (“haan ji”, “hmm”, “achha”) without taking the turn.</li>
+          <li><b>Barge-in.</b> Start talking while Radha is speaking and she stops at once and listens. Her own words are filtered out of the mic so she doesn't interrupt herself (headphones help in the browser).</li>
+          <li><b>Language switching.</b> Each reply matches how you spoke: English, Devanagari Hindi or romanised Hinglish. Say “Hindi mein baat karo” or “switch to English” at any time.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Settings</h2>
+      <div class="settings">
+        <div class="row">
+          <div><label>Assistant name</label><input id="agentName" value="Radha" /></div>
+          <div><label>Recognition language</label><select id="recLang">
+            <option value="en-IN">English (India) – also catches Hinglish</option>
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+            <option value="mr-IN">मराठी (Marathi)</option>
+            <option value="bn-IN">বাংলা (Bengali)</option>
+            <option value="ta-IN">தமிழ் (Tamil)</option>
+            <option value="te-IN">తెలుగు (Telugu)</option>
+            <option value="gu-IN">ગુજરાતી (Gujarati)</option>
+            <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+            <option value="ml-IN">മലയാളം (Malayalam)</option>
+          </select></div>
+        </div>
+        <div class="row">
+          <div><label>English voice</label><select id="voiceEn"></select></div>
+          <div><label>Hindi voice</label><select id="voiceHi"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Speak replies</label><select id="speakSel"><option value="1">Yes</option><option value="0">No</option></select></div>
+          <div><label>Spoken backchannels</label><select id="bcSel"><option value="1">Yes (soft)</option><option value="0">Text only</option></select></div>
+        </div>
+        <details><summary style="cursor:pointer;color:var(--muted);font-size:12px">Advanced</summary>
+          <div style="margin-top:10px"><label>Optional: OpenAI API key for free-form replies (kept only in this browser tab, never saved or sent anywhere except OpenAI)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Leave empty to use the built-in demo flow" /></div>
+          <div style="margin-top:10px"><label>OpenAI model</label><input id="model" value="gpt-4o-mini" /></div>
+        </details>
+      </div>
+    </section>
+  </aside>
+</main>
+<footer>A browser demo of the conversation layer: speech is handled by your browser's built-in speech engine. Reminders and the sample schedule are demo data; nothing is saved.<br><span style="display:inline-block;margin-top:8px;color:#e9d5ff">Built by <b>UltraGenius Tech</b></span></footer>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+let history = [], state = { lang:'auto', forced:null, reminders:[], name:null };
+let stats = { barge:0, hold:0 };
+
+// ---------- helpers ----------
+function agent(){ return $('agentName').value.trim() || 'Radha'; }
+function addMsg(role, text, tag){
+  const d=document.createElement('div'); d.className='msg '+role;
+  if(role==='agent'||role==='user'){ const w=document.createElement('span'); w.className='who'; w.textContent = role==='agent'? agent()+' (AI)':'You'; if(tag){ const t=document.createElement('span'); t.className='tag'; t.textContent=tag; w.appendChild(t);} d.appendChild(w); }
+  d.appendChild(document.createTextNode(text)); $('chat').appendChild(d); $('chat').scrollTop=$('chat').scrollHeight; return d;
+}
+function logEvt(kind,name,payload){
+  const d=document.createElement('div'); d.className='evt '+(kind||'');
+  const b=document.createElement('b'); b.textContent=new Date().toLocaleTimeString('en-IN')+'  '+name; d.appendChild(b);
+  if(payload){ const p=document.createElement('pre'); p.textContent=JSON.stringify(payload); d.appendChild(p); }
+  $('log').prepend(d);
+}
+function setChips(list){
+  const c=$('chips'); c.innerHTML='';
+  (list||["Hi Radha, kaise ho?","What can you do?","मुझे कल सुबह 7 बजे याद दिलाना","Ek lambi kahani sunao","Hindi mein baat karo","How fast can you reply?","Are you a real person?"]).forEach(t=>{ const s=document.createElement('span'); s.className='chip'; s.textContent=t; s.onclick=()=>handleUser(t,{typed:true}); c.appendChild(s); });
+}
+function renderStages(s){
+  const rows=[["Waiting for end of turn",s.endpoint],["Choosing the reply",s.think],["Voice starts",s.tts]];
+  const max=Math.max(1200,...rows.map(r=>r[1]||0));
+  $('stages').innerHTML='';
+  rows.forEach(([n,v])=>{ const r=document.createElement('div'); r.className='stage'; r.innerHTML='<span></span><div class="bar"><i></i></div><span></span>'; r.children[0].textContent=n; r.querySelector('i').style.width=(v==null?0:Math.min(100,v/max*100))+'%'; r.children[2].textContent=v==null?'–':Math.round(v)+' ms'; $('stages').appendChild(r); });
+}
+renderStages({});
+
+// ---------- language detection ----------
+const HINGLISH=['hai','hain','kya','kaise','kaisa','kaisi','mujhe','mera','meri','aap','aapka','tum','nahi','nahin','karo','kar','karna','batao','bataiye','haan','han','theek','thik','achha','acha','accha','chahiye','kyun','kab','kahan','kitna','yaar','bhai','ji','sunao','bolo','bol','mein','main','hum','abhi','kal','subah','shaam','raat','baje','yaad','dilana','dilao','samjha','samjhe','kahani','lambi','baat','wala','wali','matlab','bas','chalo','shukriya','dhanyavaad','namaste','pata','sakte','sakti','raha','rahi','rahe','ho','hu','hoon','ko','se','ka','ki','ke'];
+function detectLang(raw){
+  if(/[\u0900-\u097F]/.test(raw)) return 'hi';
+  if(/[\u0980-\u0DFF]/.test(raw)) return 'other';
+  const w=raw.toLowerCase().match(/[a-z']+/g)||[]; if(!w.length) return 'en';
+  const h=w.filter(x=>HINGLISH.includes(x)).length;
+  return (h>=2 || h/w.length>=0.3) ? 'hinglish' : 'en';
+}
+function replyLang(raw){ return state.forced || detectLang(raw); }
+const LANG_LABEL={en:'English',hi:'हिन्दी',hinglish:'Hinglish',other:'Indian language'};
+
+// ---------- speech synthesis ----------
+let voices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  voices=speechSynthesis.getVoices();
+  const fill=(sel,test,pref)=>{ const cur=sel.value; sel.innerHTML=''; voices.filter(test).sort((a,b)=>(b.lang===pref)-(a.lang===pref)).forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); }); if(!sel.options.length){ const o=document.createElement('option'); o.value=''; o.textContent='Browser default'; sel.appendChild(o);} if(cur) sel.value=cur; };
+  fill($('voiceEn'),v=>v.lang.startsWith('en'),'en-IN');
+  fill($('voiceHi'),v=>v.lang.startsWith('hi'),'hi-IN');
+}
+let speaking=false, currentReply='', speakStart=0;
+function speak(text,lang,opts){
+  opts=opts||{};
+  return new Promise(res=>{
+    if(!('speechSynthesis' in window) || (!opts.force && $('speakSel').value!=='1')) return res(null);
+    if(!opts.soft) speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    const useHi = lang==='hi' || lang==='hinglish';
+    const v=voices.find(v=>v.name===(useHi?$('voiceHi').value:$('voiceEn').value));
+    if(v){ u.voice=v; u.lang=v.lang; } else u.lang = useHi?'hi-IN':'en-IN';
+    u.rate = opts.soft?1.05:1.03; u.volume = opts.soft?0.45:1;
+    let started=null;
+    u.onstart=()=>{ started=performance.now(); if(opts.onstart) opts.onstart(started); };
+    u.onend=()=>res(started); u.onerror=()=>res(started);
+    speechSynthesis.speak(u);
+  });
+}
+async function say(text,lang,turn){
+  addMsg('agent',text,LANG_LABEL[lang]||''); history.push({role:'assistant',content:text});
+  currentReply=text.toLowerCase(); speaking=true; $('callState').textContent='Speaking (talk to interrupt)';
+  logEvt('','tts.start',{lang, chars:text.length});
+  const t0=performance.now();
+  await speak(text,lang,{onstart:(ts)=>{ if(turn){ turn.tts=ts-t0; const total=(turn.endpoint||0)+(turn.think||0)+turn.tts; $('mLat').textContent=Math.round(total)+' ms'; renderStages(turn); logEvt('turn','first_audio',{end_of_speech_to_first_audio_ms:Math.round(total)}); } }});
+  if(turn && turn.tts==null){ turn.tts=0; const total=(turn.endpoint||0)+(turn.think||0); $('mLat').textContent=Math.round(total)+' ms'; renderStages(turn); }
+  speaking=false; currentReply='';
+  $('callState').textContent = listening ? 'Listening' : 'Ready';
+}
+
+// ---------- echo filter + barge-in ----------
+function isEcho(text){
+  if(!currentReply) return false;
+  const w=text.toLowerCase().match(/[\p{L}']+/gu)||[]; if(!w.length) return true;
+  const hit=w.filter(x=>currentReply.includes(x)).length;
+  return hit/w.length>=0.7;
+}
+function bargeIn(heard){
+  if(!speaking) return;
+  speechSynthesis.cancel(); speaking=false; currentReply='';
+  stats.barge++; $('mBarge').textContent=stats.barge;
+  addMsg('sys','You interrupted, so '+agent()+' stopped and is listening');
+  logEvt('barge','barge_in',{heard:heard.slice(0,60),action:'tts.cancel → listen'});
+  $('callState').textContent='Listening';
+}
+
+// ---------- end-of-turn detection ----------
+const TRAILING_HOLD=/(\b(um+|uh+|umm+|hmm+|and|but|so|because|or|like|the|a|to|of|with|aur|lekin|par|toh|to|matlab|ki|ke|ka|jo|ya|phir|fir|kyunki|agar|mein|se|ko|wo|woh|yeh|ye|actually|basically)\s*)$|(और|लेकिन|तो|कि|के|का|की|जो|या|फिर|क्योंकि|अगर|में|से|को|मतलब)\s*$/i;
+function holdMs(text){
+  const t=text.trim();
+  if(!t) return 900;
+  if(TRAILING_HOLD.test(t)) return 1600;   // sounds unfinished: wait longer
+  if(/[?.!।]$/.test(t) || t.split(/\s+/).length>=4) return 550; // looks complete: reply fast
+  return 850;
+}
+
+// ---------- speech recognition (continuous, own endpointing) ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false, buffer='', interimTxt='', lastHeard=0, turnStart=0, eotTimer=null, bcTimer=null, bcDone=false;
+function scheduleEndpoint(){
+  clearTimeout(eotTimer); clearTimeout(bcTimer);
+  const text=(buffer+' '+interimTxt).trim(); if(!text) return;
+  const wait=holdMs(text);
+  if(wait>=1600){ stats.hold++; $('mHold').textContent=stats.hold; logEvt('turn','pause_held',{reason:'unfinished phrase',tail:text.split(/\s+/).slice(-2).join(' '),wait_ms:wait}); }
+  // backchannel: long turn + short pause, not yet end of turn
+  const longTurn = performance.now()-turnStart > 2500 && text.split(/\s+/).length>=6;
+  if(longTurn && !bcDone){ bcTimer=setTimeout(backchannel, 380); }
+  eotTimer=setTimeout(()=>endOfTurn(wait), wait);
+}
+function backchannel(){
+  if(speaking) return; bcDone=true;
+  const lang=state.forced || detectLang(buffer+' '+interimTxt);
+  const opts = lang==='en' ? ['mm-hmm','right','okay'] : ['haan ji','hmm','achha','haan'];
+  const w=opts[Math.floor(Math.random()*opts.length)];
+  addMsg('bc',w+'…'); logEvt('bc','backchannel',{text:w,takes_turn:false});
+  if($('bcSel').value==='1' && $('speakSel').value==='1'){ currentReply=w; speak(w, lang==='en'?'en':'hi',{soft:true}).then(()=>{ if(!speaking) currentReply=''; }); }
+}
+function endOfTurn(wait){
+  const text=(buffer+' '+interimTxt).trim(); buffer=''; interimTxt=''; $('interim').textContent='';
+  if(!text) return;
+  bcDone=false;
+  logEvt('turn','end_of_turn',{text:text.slice(0,80),silence_waited_ms:wait});
+  handleUser(text,{endpoint:wait});
+}
+function startRec(){
+  rec=new SR(); rec.lang=$('recLang').value; rec.interimResults=true; rec.continuous=true;
+  rec.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(isEcho(t)) continue;
+      if(speaking && t.trim().split(/\s+/).length>=2) bargeIn(t);
+      if(e.results[i].isFinal) buffer=(buffer+' '+t).trim(); else interim+=t;
+    }
+    if(!buffer && !interim) return;
+    if(!turnStart || performance.now()-lastHeard>3000) turnStart=performance.now();
+    lastHeard=performance.now(); interimTxt=interim.trim();
+    $('interim').textContent=(buffer+' '+interimTxt).trim();
+    scheduleEndpoint();
+  };
+  rec.onend=()=>{ if(listening){ try{ rec.start(); }catch(e){} } else { $('mic').classList.remove('listening'); } };
+  rec.onerror=e=>{ if(e.error==='no-speech'||e.error==='aborted') return; addMsg('sys','Mic: '+e.error+(e.error==='not-allowed'?' – allow microphone access, or type instead.':'')); if(e.error==='not-allowed'){ listening=false; $('mic').classList.remove('listening'); } };
+  rec.start();
+}
+if(SR){ $('speechBadge').textContent='Speech: mic + voice ready'; $('speechBadge').classList.add('on'); }
+else { $('speechBadge').textContent='Speech input unsupported – use Chrome/Edge, or type'; }
+$('mic').onclick=()=>{
+  if(!SR){ addMsg('sys','Speech recognition is not available in this browser. Type instead.'); return; }
+  if(listening){ listening=false; try{ rec.stop(); }catch(e){} $('mic').classList.remove('listening'); $('callState').textContent='Ready'; logEvt('','mic.off'); return; }
+  try{ startRec(); listening=true; $('mic').classList.add('listening'); $('callState').textContent='Listening'; logEvt('','mic.on',{lang:$('recLang').value,mode:'continuous, custom end-of-turn'}); addMsg('sys','Listening. Talk naturally; you can interrupt at any time.'); }catch(err){ addMsg('sys','Could not start the mic: '+err.message); }
+};
+$('recLang').onchange=()=>{ if(listening){ try{ rec.onend=null; rec.stop(); }catch(e){} startRec(); } logEvt('','stt.language',{lang:$('recLang').value}); };
+
+// ---------- dialogue (rule-based) ----------
+const has=(t,ws)=>ws.some(w=>t.includes(w));
+const R = {
+  greet:{en:n=>`Hi! I'm ${n}. I'm doing well, thanks. How can I help you today?`, hinglish:n=>`Namaste! Main ${n} hoon. Main bilkul theek hoon, aap batao, aaj main aapki kya madad karun?`, hi:n=>`नमस्ते! मैं ${n} हूँ। मैं बिल्कुल ठीक हूँ, आप बताइए, आज मैं आपकी क्या मदद करूँ?`},
+  can:{en:()=>"I can chat in English, Hindi or Hinglish, set reminders, plan your day, explain things step by step, and you can interrupt me any time. Try saying something long with a pause in the middle and watch how I wait for you.", hinglish:()=>"Main English, Hindi ya Hinglish mein baat kar sakti hoon, reminder set kar sakti hoon, aapka din plan kar sakti hoon, aur cheezein step by step samjha sakti hoon. Aap mujhe kabhi bhi beech mein rok sakte ho.", hi:()=>"मैं अंग्रेज़ी, हिन्दी या हिंग्लिश में बात कर सकती हूँ, रिमाइंडर लगा सकती हूँ, आपका दिन प्लान कर सकती हूँ और चीज़ें आराम से समझा सकती हूँ। आप मुझे कभी भी बीच में रोक सकते हैं।"},
+  human:{en:n=>`I'm ${n}, an AI voice assistant, not a person. But I try to talk like one: short pauses, listening sounds, and I stop when you cut in.`, hinglish:n=>`Main ${n} hoon, ek AI voice assistant, insaan nahi. Lekin koshish karti hoon ki baat bilkul natural lage.`, hi:n=>`मैं ${n} हूँ, एक एआई वॉइस असिस्टेंट, इंसान नहीं। पर मेरी कोशिश रहती है कि बात बिल्कुल नैचुरल लगे।`},
+  fast:{en:()=>"In this browser demo, the meter on the right shows the real time from when you stop speaking to when my voice starts. In a production build the pipeline streams: speech-to-text runs while you talk, the reply starts generating before your sentence is final, and the voice starts on the first few words, which is how replies get under one second.", hinglish:()=>"Right side wala meter dikhata hai ki aapke bolna band karne se meri awaaz shuru hone tak kitna time laga. Production mein sab kuch streaming hota hai, isliye jawab ek second se kam mein shuru ho jata hai.", hi:()=>"दाईं ओर का मीटर दिखाता है कि आपके बोलना बंद करने से मेरी आवाज़ शुरू होने तक कितना समय लगा। असली सिस्टम में सब कुछ स्ट्रीमिंग से चलता है, इसलिए जवाब एक सेकंड से कम में शुरू हो जाता है।"},
+  story:{en:()=>"Sure. Once there was a chai seller near a busy railway station. Every morning he would light his stove before sunrise, boil the milk with ginger and cardamom, and wait for the first train. One day a traveller asked him why he always smiled, even when the trains were late. He said, because every late train brings one more cup of chai. Go on, interrupt me whenever you like, and I'll stop and listen.", hinglish:()=>"Zaroor. Ek baar ek chai wala tha, ek bade railway station ke paas. Har subah woh suraj nikalne se pehle chulha jalata, adrak aur elaichi wali chai banata, aur pehli train ka intezaar karta. Ek din ek musafir ne poocha, aap hamesha muskurate kyun ho, train late ho tab bhi? Usne kaha, kyunki har late train ek aur cup chai lekar aati hai. Aap mujhe kabhi bhi beech mein rok sakte ho.", hi:()=>"ज़रूर। एक बार एक बड़े रेलवे स्टेशन के पास एक चाय वाला था। हर सुबह वह सूरज निकलने से पहले चूल्हा जलाता, अदरक और इलायची वाली चाय बनाता और पहली ट्रेन का इंतज़ार करता। एक दिन एक मुसाफ़िर ने पूछा, आप हमेशा मुस्कुराते क्यों हैं, ट्रेन देर से आए तब भी? उसने कहा, क्योंकि हर देर से आने वाली ट्रेन एक और कप चाय लेकर आती है। आप मुझे कभी भी बीच में रोक सकते हैं।"},
+  thanks:{en:()=>"You're welcome! Anything else?", hinglish:()=>"Koi baat nahi! Aur kuch?", hi:()=>"कोई बात नहीं! और कुछ?"},
+  bye:{en:()=>"It was lovely talking to you. Take care!", hinglish:()=>"Aapse baat karke achha laga. Apna khayal rakhna!", hi:()=>"आपसे बात करके अच्छा लगा। अपना ख़याल रखिए!"},
+  unknown:{en:()=>"Got it. In this demo I can chat, set reminders, plan your day or tell a story. What would you like?", hinglish:()=>"Samajh gayi. Is demo mein main baat kar sakti hoon, reminder laga sakti hoon, din plan kar sakti hoon ya kahani suna sakti hoon. Kya karein?", hi:()=>"समझ गई। इस डेमो में मैं बात कर सकती हूँ, रिमाइंडर लगा सकती हूँ, दिन प्लान कर सकती हूँ या कहानी सुना सकती हूँ। क्या करें?"},
+  other:{en:()=>"I heard you in another Indian language. This demo replies in English or Hindi, and the full build adds replies in Marathi, Bengali, Tamil, Telugu, Gujarati, Kannada and Malayalam. Shall we continue in Hindi or English?"}
+};
+function pick(key,lang){ const r=R[key]; const f=r[lang]||r.en; return f(agent()); }
+function parseTime(raw){
+  const t=raw.toLowerCase();
+  let day = has(t,['kal','tomorrow','कल'])?'tomorrow':(has(t,['aaj','today','आज'])?'today':null);
+  const m=t.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|baje|बजे)?/);
+  let part = has(t,['subah','morning','सुबह'])?'am':(has(t,['shaam','evening','raat','night','dopahar','afternoon','शाम','रात','दोपहर'])?'pm':null);
+  if(!m) return null;
+  let h=+m[1], min=m[2]||'00'; const ap=m[3]==='am'||m[3]==='pm'?m[3]:(part|| (h<8?'pm':'am'));
+  return {day:day||'today', time:h+':'+min+' '+ap};
+}
+function hiTime(w,lang){ const [hm,ap]=w.time.split(' '); const [h,m]=hm.split(':'); const hh=+h; const part= ap==='am' ? (lang==='hi'?'सुबह':'subah') : (hh>=7&&hh<12 ? (lang==='hi'?'रात':'raat') : (hh>=4&&hh<7 ? (lang==='hi'?'शाम':'shaam') : (lang==='hi'?'दोपहर':'dopahar'))); return part+' '+h+(m!=='00'?':'+m:'')+(lang==='hi'?' बजे':' baje'); }
+function reminderText(raw){
+  return raw.replace(/^(please\s*)?(remind me|set a reminder|mujhe|मुझे)\s*(to|ki|कि)?/i,'').replace(/(yaad dila(na|o|dena)?|याद दिला(ना|ओ|देना)?|remind me)/ig,'').trim() || 'your reminder';
+}
+async function ruleEngine(raw){
+  const t=raw.toLowerCase();
+  // language switch requests
+  if(has(t,['hindi mein','hindi me','in hindi','हिन्दी में','हिंदी में','speak hindi'])){ state.forced='hi'; $('langBadge').textContent='Language: हिन्दी'; logEvt('','language.switch',{to:'hi'}); return {lang:'hi',text:"ज़रूर, अब से मैं हिन्दी में बात करूँगी। बताइए, क्या करना है?"}; }
+  if(has(t,['hinglish'])){ state.forced='hinglish'; $('langBadge').textContent='Language: Hinglish'; logEvt('','language.switch',{to:'hinglish'}); return {lang:'hinglish',text:"Done, ab Hinglish mein baat karte hain. Batao kya karna hai?"}; }
+  if(has(t,['english mein','in english','switch to english','speak english','अंग्रेज़ी में','इंग्लिश में'])){ state.forced='en'; $('langBadge').textContent='Language: English'; logEvt('','language.switch',{to:'en'}); return {lang:'en',text:"Sure, switching to English. What would you like to do?"}; }
+  if(has(t,['auto language','any language'])){ state.forced=null; $('langBadge').textContent='Language: auto'; return {lang:'en',text:"Okay, I'll match whatever language you speak."}; }
+  const lang=replyLang(raw);
+  if(!state.forced) $('langBadge').textContent='Language: auto · '+(LANG_LABEL[lang]||lang);
+  if(lang==='other') return {lang:'en',text:pick('other','en')};
+  // intents
+  if(has(t,['remind','reminder','yaad','याद','रिमाइंडर','alarm'])){
+    const when=parseTime(raw); const what=reminderText(raw);
+    if(!when){ state.pending={type:'reminder',what}; return {lang,text: lang==='en'?"Sure. What time should I remind you?":(lang==='hi'?"ज़रूर। किस समय याद दिलाऊँ?":"Zaroor. Kis time yaad dilaun?")}; }
+    state.reminders.push({what,...when}); logEvt('','reminder.create',{what,...when,store:'demo only'});
+    return {lang,text: lang==='en'?`Done. I'll remind you ${when.day} at ${when.time}.`:(lang==='hi'?`हो गया। मैं आपको ${when.day==='tomorrow'?'कल':'आज'} ${hiTime(when,'hi')} याद दिला दूँगी।`:`Ho gaya. Main aapko ${when.day==='tomorrow'?'kal':'aaj'} ${hiTime(when,'hinglish')} yaad dila dungi.`)};
+  }
+  if(state.pending && state.pending.type==='reminder'){
+    const when=parseTime(raw); if(when){ const what=state.pending.what; state.pending=null; state.reminders.push({what,...when}); logEvt('','reminder.create',{what,...when,store:'demo only'}); return {lang,text: lang==='en'?`Done, ${when.day} at ${when.time}.`:(lang==='hi'?`हो गया, ${hiTime(when,'hi')}।`:`Ho gaya, ${hiTime(when,'hinglish')}.`)}; }
+  }
+  if(has(t,['my reminders','reminders list','kya reminders','मेरे रिमाइंडर'])){ const n=state.reminders.length; return {lang,text: n? (lang==='en'?`You have ${n} reminder${n>1?'s':''}: `:'Aapke reminders: ')+state.reminders.map(r=>r.what+' ('+r.day+' '+r.time+')').join('; ') : (lang==='en'?"You don't have any reminders yet.":"Abhi koi reminder nahi hai.")}; }
+  if(has(t,['plan my day','plan karo','din plan','दिन प्लान','schedule'])){ logEvt('','calendar.read',{source:'sample schedule'}); return {lang,text: lang==='en'?"Here's your sample day: a team call at 10, lunch at 1:30, and a dentist visit at 5. You have a free slot from 2:30 to 4:30. Want me to block it for focus time?":(lang==='hi'?"आपका नमूना दिन: 10 बजे टीम कॉल, 1:30 बजे लंच और 5 बजे डेंटिस्ट। 2:30 से 4:30 तक आप फ़्री हैं। क्या मैं उसे फ़ोकस टाइम के लिए ब्लॉक कर दूँ?":"Aapka sample din: 10 baje team call, 1:30 baje lunch, aur 5 baje dentist. 2:30 se 4:30 tak aap free ho. Usse focus time ke liye block kar doon?")}; }
+  if(has(t,['story','kahani','कहानी','long','lambi','लंबी'])) return {lang,text:pick('story',lang)};
+  if(has(t,['real person','human','insaan','इंसान','robot','are you ai','bot ho','kaun ho','who are you','कौन हो'])) return {lang,text:pick('human',lang)};
+  if(has(t,['what can you do','kya kar sakti','kya kar sakte','क्या कर सकती','help me with','features'])) return {lang,text:pick('can',lang)};
+  if(has(t,['fast','latency','speed','jaldi','kitni der','कितनी देर','how quick'])) return {lang,text:pick('fast',lang)};
+  if(has(t,['thank','shukriya','dhanyavaad','धन्यवाद','शुक्रिया'])) return {lang,text:pick('thanks',lang)};
+  if(has(t,['bye','alvida','goodbye','चलो बाय','अलविदा','baad mein baat'])) return {lang,text:pick('bye',lang)};
+  if(has(t,['hello','hi ','hi,','hey','namaste','kaise ho','how are you','नमस्ते','कैसे हो','कैसी हो']) || t.trim()==='hi') return {lang,text:pick('greet',lang)};
+  if(has(t,['yes','haan','han ji','ok','sure','हाँ','ठीक'])) return {lang,text: lang==='en'?"Done. Anything else?":(lang==='hi'?"हो गया। और कुछ?":"Ho gaya. Aur kuch?")};
+  return {lang,text:pick('unknown',lang)};
+}
+
+// ---------- optional LLM ----------
+const SYS=()=>`You are ${agent()}, a warm, human-sounding Indian voice assistant. Reply in the SAME language and script the user used: English, Hindi in Devanagari, or romanised Hinglish. Keep replies to 1-2 short spoken sentences, no lists or emojis. Respond only as JSON: {"lang":"en"|"hi"|"hinglish","reply":"..."}`;
+async function llm(text){
+  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('apiKey').value.trim()},body:JSON.stringify({model:$('model').value||'gpt-4o-mini',temperature:0.6,response_format:{type:'json_object'},messages:[{role:'system',content:SYS()},...history.slice(-12)]})});
+  if(!r.ok) throw new Error('OpenAI '+r.status);
+  const j=await r.json(); let o; try{ o=JSON.parse(j.choices[0].message.content);}catch(e){ o={reply:j.choices[0].message.content}; }
+  return {lang:o.lang||replyLang(text), text:o.reply||'Sorry, could you say that again?'};
+}
+
+// ---------- main ----------
+let busy=false;
+async function handleUser(text,meta){
+  meta=meta||{}; text=(text||'').trim(); if(!text||busy) return;
+  if(speaking) bargeIn(text);
+  busy=true;
+  addMsg('user',text,LANG_LABEL[detectLang(text)]); history.push({role:'user',content:text});
+  $('callState').textContent='Thinking';
+  const turn={endpoint: meta.typed?0:(meta.endpoint||0)}; const t0=performance.now();
+  let out;
+  try{ out = $('apiKey').value.trim() ? await llm(text) : await ruleEngine(text); }
+  catch(err){ addMsg('sys','LLM error ('+err.message+'), using the built-in flow.'); out=await ruleEngine(text); }
+  turn.think=performance.now()-t0; busy=false;
+  await say(out.text,out.lang,turn);
+}
+function updateMode(){ const on=!!$('apiKey').value.trim(); $('modeBadge').textContent=on?'AI mode · OpenAI':'Demo mode · built-in flow'; $('modeBadge').classList.toggle('on',on); }
+async function restart(){
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  speaking=false; history=[]; state={lang:'auto',forced:null,reminders:[],name:null}; stats={barge:0,hold:0};
+  $('mBarge').textContent='0'; $('mHold').textContent='0'; $('mLat').textContent='–'; renderStages({});
+  $('chat').innerHTML=''; $('log').innerHTML=''; $('langBadge').textContent='Language: auto'; setChips();
+  $('agentTitle').textContent=agent();
+  addMsg('sys','Click the mic once to start talking, or type below');
+  await say(`Namaste! I'm ${agent()}. Aap mujhse English, Hindi ya Hinglish, kisi mein bhi baat kar sakte ho. What would you like to do?`,'hinglish');
+}
+$('sendBtn').onclick=()=>{ const v=$('textIn').value.trim(); $('textIn').value=''; handleUser(v,{typed:true}); };
+$('textIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('sendBtn').click(); });
+$('resetBtn').onclick=restart;
+$('apiKey').addEventListener('input',updateMode);
+$('agentName').addEventListener('input',()=>{ $('agentTitle').textContent=agent(); });
+if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+window.__poc={handleUser,ruleEngine,holdMs,detectLang,isEcho};
+restart();
+})();
+</script>
+</body>
+</html>
