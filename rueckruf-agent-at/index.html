@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KI-Rückruf-Agent für lokale Betriebe · Demo</title>
+<style>
+  :root{--bg:#0d1016;--panel:#141a23;--panel2:#1a2230;--line:#28344a;--text:#eef2f8;--muted:#97a6bc;--brand:#e11d48;--brand2:#fb7185;--ok:#22c55e;--warn:#f59e0b;--blue:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1100px 600px at 90% -10%,#e11d4826,transparent),var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 26px;border-bottom:1px solid var(--line);background:#0d1016cc;backdrop-filter:blur(6px);position:sticky;top:0;z-index:5}
+  .logo{display:flex;gap:12px;align-items:center}
+  .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(180deg,#e11d48 0 33%,#fff 33% 66%,#e11d48 66%);display:grid;place-items:center;font-weight:800;color:#111;font-size:12px}
+  .logo h1{font-size:17px;margin:0}.logo small{color:var(--muted);display:block;font-size:12px}
+  .badge{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.on{border-color:#22c55e66;color:#86efac}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{background:var(--panel2);color:var(--muted);border:0;padding:7px 12px;font-size:12.5px;cursor:pointer}
+  .seg button.active{background:linear-gradient(135deg,var(--brand),#be123c);color:#fff}
+  main{display:grid;grid-template-columns:.8fr 1.2fr .95fr;gap:18px;padding:20px 26px;max-width:1500px;margin:0 auto}
+  @media(max-width:1180px){main{grid-template-columns:1fr 1fr}}
+  @media(max-width:760px){main{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .card h2{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card h2 .r{text-transform:none;letter-spacing:0;font-size:11.5px}
+  .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--brand);color:#fff;font-size:11px;margin-right:6px;letter-spacing:0}
+  form{padding:16px 18px;display:flex;flex-direction:column;gap:11px;font-size:13px}
+  form label,.settings label{color:var(--muted);font-size:12px;display:block;margin-bottom:4px}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px;font-size:13.5px}
+  .consent{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:12px;line-height:1.4}
+  .consent input{width:auto;margin-top:2px}
+  .btn{background:linear-gradient(135deg,var(--brand),#be123c);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  #countdown{padding:0 18px 16px;font-size:13px;color:#fda4af;min-height:18px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--line);background:#10151d}
+  #steps{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;border-bottom:1px solid var(--line)}
+  .step{font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .step.done{border-color:#22c55e66;color:#86efac}.step.cur{border-color:var(--brand);color:#fda4af;background:#e11d4818}
+  #chat{height:390px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:86%;padding:10px 14px;border-radius:14px;line-height:1.45;font-size:14.5px;white-space:pre-wrap}
+  .msg.agent{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+  .msg.user{background:linear-gradient(135deg,#be123c,#9f1239);align-self:flex-end;border-top-right-radius:4px}
+  .msg.sys{align-self:center;font-size:12px;color:var(--muted);background:none;padding:2px;text-align:center}
+  .msg .who{font-size:11px;opacity:.7;display:block;margin-bottom:3px}
+  #interim{padding:0 18px 8px;color:var(--muted);font-style:italic;font-size:13px;min-height:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+  .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:#10151d;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .chip:hover{color:var(--text);border-color:var(--brand)}
+  .controls{display:flex;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);background:#10151d}
+  #mic{width:60px;height:60px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--brand),#be123c);color:#fff;font-size:25px;flex:none;transition:transform .15s}
+  #mic:hover{transform:scale(1.05)} #mic:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  #mic.listening{background:linear-gradient(135deg,#ef4444,#b91c1c);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #ef444488}70%{box-shadow:0 0 0 16px #ef444400}100%{box-shadow:0 0 0 0 #ef444400}}
+  #textIn{flex:1;min-width:0}
+  button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:13px;white-space:nowrap}
+  button.ghost:hover{border-color:var(--brand)}
+  #log{height:230px;overflow-y:auto;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .evt{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#10151d}
+  .evt b{color:#7dd3fc}.evt pre{margin:6px 0 0;white-space:pre-wrap;color:#cbd5e1}
+  .evt.ok{border-left-color:var(--ok)}.evt.ok b{color:#86efac}
+  .evt.warn{border-left-color:var(--warn)}.evt.warn b{color:#fcd34d}
+  .cal{padding:12px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px}
+  .day{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}
+  .day b{display:block;margin-bottom:6px;font-size:12px}
+  .slot{display:block;padding:4px 6px;border-radius:6px;margin-bottom:4px;border:1px solid var(--line);color:var(--muted)}
+  .slot.busy{background:#33415555;text-decoration:line-through;opacity:.6}
+  .slot.free{border-color:#22c55e55;color:#86efac}
+  .slot.booked{background:#e11d48;border-color:#e11d48;color:#fff;font-weight:600}
+  .sheetwrap{overflow-x:auto;padding:12px 16px}
+  table{border-collapse:collapse;width:100%;font-size:11.5px;min-width:520px}
+  th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+  th{background:#0f3d2a;color:#bbf7d0;font-weight:600}
+  td{color:#d6dde8} tr.new td{background:#22c55e14}
+  .settings{padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+  .note{color:var(--muted);font-size:11.5px;padding:0 18px 14px;line-height:1.45}
+  .tag{font-size:10.5px;color:var(--warn);border:1px solid #f59e0b55;border-radius:6px;padding:1px 6px;margin-left:6px;text-transform:none;letter-spacing:0}
+  .how{padding:12px 18px;font-size:12.5px;color:var(--muted);line-height:1.55}
+  .how ol{margin:0;padding-left:18px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 20px 26px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="mark"></div>
+    <div>
+      <h1><span id="bizTitle"></span> · KI-Rückruf-Agent <span class="badge" style="vertical-align:middle;margin-left:6px">Demo</span></h1>
+      <small>Formular ausfüllen → die KI ruft auf Deutsch zurück → 3 Fragen → Termin im Kalender → Zusammenfassung im Sheet</small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <div class="seg" id="indSeg"><button data-k="auto" class="active">Autohaus</button><button data-k="hand">Handwerk</button><button data-k="clean">Reinigung</button></div>
+    <span class="badge" id="modeBadge"></span>
+    <span class="badge" id="speechBadge"></span>
+  </div>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card">
+      <h2><span><span class="num">1</span>Anfrage-Formular</span><span class="r">Website des Betriebs</span></h2>
+      <form id="leadForm" autocomplete="off">
+        <div><label for="fName">Name</label><input id="fName" placeholder="z. B. Thomas Huber" required /></div>
+        <div><label for="fPhone">Telefonnummer</label><input id="fPhone" placeholder="+43 664 1234567" required /></div>
+        <div><label for="fQ" id="fQLabel"></label><select id="fQ"></select></div>
+        <label class="consent"><input type="checkbox" id="fConsent" /> <span>Ich bin einverstanden, dass mich <b class="bizInline"></b> zu meiner Anfrage telefonisch kontaktiert (auch durch einen KI-Assistenten). Widerruf jederzeit möglich.</span></label>
+        <button class="btn" id="submitBtn" type="submit">Rückruf anfordern</button>
+      </form>
+      <div id="countdown"></div>
+    </section>
+    <section class="card">
+      <h2>So läuft es live</h2>
+      <div class="how"><ol>
+        <li>Formular sendet die Anfrage per Webhook an die Automatisierung (n8n oder Make).</li>
+        <li>Innerhalb von 2 Minuten startet ein ausgehender KI-Anruf (Retell, Vapi oder ElevenLabs über Twilio) mit natürlicher deutscher Stimme.</li>
+        <li>Der Agent stellt 3 Qualifizierungsfragen und prüft freie Zeiten live in Google Calendar.</li>
+        <li>Der Termin wird eingetragen; Lead-Daten und Gesprächszusammenfassung landen in Google Sheets.</li>
+      </ol></div>
+      <div class="note">In dieser Browser-Demo „ruft“ der Agent direkt hier an: Mikrofon anklicken und sprechen (Chrome oder Edge), oder tippen.</div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2><span><span class="num">2</span>KI-Anruf</span> <span class="r" id="callState"></span></h2>
+      <div class="toolbar">
+        <span style="font-size:12px;color:var(--muted)" id="callInfo">Noch kein Anruf. Füllen Sie links das Formular aus oder starten Sie mit Beispieldaten.</span>
+        <span style="flex:1"></span>
+        <button class="ghost" id="quickBtn">Mit Beispieldaten starten</button>
+        <button class="ghost" id="endBtn">Auflegen</button>
+      </div>
+      <div id="steps"></div>
+      <div id="chat" aria-live="polite"></div>
+      <div id="interim"></div>
+      <div class="chips" id="chips"></div>
+      <div class="controls">
+        <button id="mic" title="Klicken und sprechen (unterbricht auch den Agenten)">🎙</button>
+        <input id="textIn" placeholder="Mikrofon anklicken und sprechen, oder hier tippen und Enter drücken…" />
+        <button class="ghost" id="sendBtn">Senden</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Automatisierungs-Ereignisse <span class="r">simulierte Webhooks</span></h2>
+      <div id="log"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2><span><span class="num">3</span>Google Calendar</span><span class="tag">Beispieldaten</span></h2>
+      <div class="cal" id="cal"></div>
+      <div class="note">Graue Zeiten sind bereits belegt. Der Agent bietet nur freie Zeiten an und trägt den gewählten Termin ein.</div>
+    </section>
+    <section class="card">
+      <h2><span><span class="num">4</span>Google Sheet · Leads</span><span class="tag">Beispieldaten</span></h2>
+      <div class="sheetwrap"><table><thead><tr><th>Zeitpunkt</th><th>Name</th><th>Telefon</th><th>Anliegen</th><th>Antworten</th><th>Termin</th><th>Status</th><th>Zusammenfassung</th></tr></thead><tbody id="sheet"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>Einstellungen</h2>
+      <div class="settings">
+        <div class="row">
+          <div><label for="bizName">Betriebsname (wird angezeigt und gesagt)</label><input id="bizName" /></div>
+          <div><label for="agentName">Name des Agenten</label><input id="agentName" value="Lena" /></div>
+        </div>
+        <div class="row">
+          <div><label for="recLang">Spracherkennung</label><select id="recLang"><option value="de-AT">Deutsch (Österreich)</option><option value="de-DE">Deutsch (Deutschland)</option></select></div>
+          <div><label for="voiceSel">Stimme</label><select id="voiceSel"></select></div>
+        </div>
+        <div><label for="speakSel">Antworten vorlesen</label><select id="speakSel"><option value="1">Ja</option><option value="0">Nein</option></select></div>
+        <details><summary style="cursor:pointer;color:var(--muted);font-size:12px">Erweitert</summary>
+          <div style="margin-top:10px"><label for="apiKey">Optional: OpenAI-API-Schlüssel für frei formulierte KI-Antworten (bleibt nur in diesem Tab und wird nur an OpenAI gesendet)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Leer lassen für den eingebauten Gesprächsablauf" /></div>
+          <div style="margin-top:10px"><label for="model">OpenAI-Modell</label><input id="model" value="gpt-4o-mini" /></div>
+        </details>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>Beispiel-Demo: Betriebsnamen, Kalenderzeiten und Leads sind Beispieldaten. Im Live-Betrieb ruft der Agent echte Telefonnummern an und arbeitet mit Ihrem Google Calendar und Google Sheet.<br><span style="display:inline-block;margin-top:8px;color:#cbd5e1">Built by <b>UltraGenius Tech</b></span></footer>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ---------------- Branchen (Beispieldaten) ----------------
+const IND = {
+ auto:{biz:'Autohaus Beispiel', label:'Wofür interessieren Sie sich?', opts:['Neuwagen','Gebrauchtwagen','Probefahrt','Service / Pickerl'],
+  meeting:'Beratungstermin mit Probefahrt', acc:'einen Beratungstermin mit Probefahrt', dur:60,
+  qs:[
+   {k:'Modell', q:a=>`Welches Modell oder welche Fahrzeugklasse haben Sie im Auge, zum Beispiel einen Kombi, ein SUV oder ein E-Auto?`, chips:['Ein SUV, gern Hybrid','Einen Kombi für die Familie','Ein E-Auto, noch offen welches']},
+   {k:'Eintausch', q:()=>`Haben Sie ein aktuelles Fahrzeug, das Sie eintauschen möchten?`, chips:['Ja, einen Golf von 2016','Nein, kein Eintausch','Eventuell, mal schauen']},
+   {k:'Zeitrahmen', q:()=>`Und bis wann möchten Sie ungefähr entscheiden, und ist eine Finanzierung oder Leasing ein Thema?`, chips:['In den nächsten 4 Wochen, Leasing wär interessant','Heuer noch, Barzahlung','Kein Stress, so im Frühjahr']}
+  ]},
+ hand:{biz:'Installateur Beispiel', label:'Worum geht es?', opts:['Heizung / Therme','Bad-Sanierung','Wasserschaden / Reparatur','Wärmepumpe'],
+  meeting:'Vor-Ort-Besichtigung', acc:'eine Vor-Ort-Besichtigung', dur:60,
+  qs:[
+   {k:'Auftrag', q:a=>`Beschreiben Sie mir bitte kurz, was genau gemacht werden soll.`, chips:['Die Therme ist 20 Jahre alt und soll getauscht werden','Wir wollen das Bad komplett neu machen','Unter der Spüle tropft es']},
+   {k:'Ort', q:()=>`In welchem Ort bzw. mit welcher Postleitzahl ist das Objekt?`, chips:['In 1100 Wien','4020 Linz','In Graz, 8010']},
+   {k:'Dringlichkeit', q:()=>`Wie dringend ist es: sofort, in den nächsten Wochen, oder eher langfristig geplant?`, chips:['Ziemlich dringend','In den nächsten Wochen','Eher langfristig, im Sommer']}
+  ]},
+ clean:{biz:'Reinigung Beispiel', label:'Was soll gereinigt werden?', opts:['Büro','Stiegenhaus','Wohnung / Endreinigung','Fenster / Glas'],
+  meeting:'Besichtigung für ein Angebot', acc:'eine Besichtigung für ein Angebot', dur:30,
+  qs:[
+   {k:'Objekt', q:a=>`Um welches Objekt geht es genau, und wie groß ist es ungefähr in Quadratmetern?`, chips:['Ein Büro mit etwa 250 Quadratmetern','Ein Stiegenhaus, 4 Stockwerke','Wohnung, ca. 80 m²']},
+   {k:'Intervall', q:()=>`Wie oft soll gereinigt werden: einmalig, wöchentlich oder öfter?`, chips:['Zweimal pro Woche','Einmal wöchentlich','Nur einmalig']},
+   {k:'Start', q:()=>`Ab wann soll die Reinigung starten?`, chips:['Ab nächstem Monat','So bald wie möglich','Ab Jänner']}
+  ]}
+};
+let IK='auto';
+const ind = () => IND[IK];
+const biz = () => ($('bizName').value.trim() || ind().biz);
+const agent = () => ($('agentName').value.trim() || 'Lena');
+
+// ---------------- Kalender (Beispieldaten) ----------------
+const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+let CAL=[];
+function buildCal(){
+  CAL=[]; const d=new Date(); d.setHours(0,0,0,0);
+  const times=['09:00','10:30','13:00','14:30','16:00'];
+  let n=0, add=1;
+  while(n<3){
+    const x=new Date(d); x.setDate(d.getDate()+add); add++;
+    if(x.getDay()===0||x.getDay()===6) continue;
+    const slots=times.map((t,i)=>({t, busy: ((n*2+i)%3===0)}));
+    CAL.push({date:x, name:WD[x.getDay()], rel:(add-1===1?'morgen':(add-1===2?'übermorgen':'')), slots}); n++;
+  }
+  renderCal();
+}
+const fmtDate = x => `${x.getDate()}.${x.getMonth()+1}.`;
+function freeSlots(){ const out=[]; CAL.forEach((day,di)=>day.slots.forEach((s,si)=>{ if(!s.busy&&!s.booked) out.push({di,si,day,s}); })); return out; }
+function slotText(o){ return `${o.day.name}, ${fmtDate(o.day.date)}, um ${o.s.t.replace(':00','').replace(':30',' Uhr 30').replace(/^0/,'')}${o.s.t.endsWith(':00')?' Uhr':''}`; }
+function renderCal(){
+  $('cal').innerHTML = CAL.map(day=>`<div class="day"><b>${day.name} ${fmtDate(day.date)}</b>${day.slots.map(s=>`<span class="slot ${s.booked?'booked':s.busy?'busy':'free'}">${s.t}${s.booked?' · '+esc(s.booked):''}</span>`).join('')}</div>`).join('');
+}
+
+// ---------------- Sheet ----------------
+const SHEET=[
+ {ts:'gestern 17:42', name:'Maria Gruber', tel:'+43 676 •••• 21', anl:'(Beispiel)', ans:'—', term:'Do 10:30', st:'Termin gebucht', sum:'Beispielzeile: Lead qualifiziert, Termin bestätigt.'},
+ {ts:'gestern 18:05', name:'Stefan Moser', tel:'+43 660 •••• 87', anl:'(Beispiel)', ans:'—', term:'—', st:'Rückruf später', sum:'Beispielzeile: keine Zeit, Rückruf am Abend gewünscht.'}
+];
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function renderSheet(newIdx){
+  $('sheet').innerHTML = SHEET.map((r,i)=>`<tr class="${i===newIdx?'new':''}"><td>${esc(r.ts)}</td><td>${esc(r.name)}</td><td>${esc(r.tel)}</td><td>${esc(r.anl)}</td><td>${esc(r.ans)}</td><td>${esc(r.term)}</td><td>${esc(r.st)}</td><td>${esc(r.sum)}</td></tr>`).join('');
+}
+
+// ---------------- Log ----------------
+function logEvt(cls,name,obj){
+  const d=document.createElement('div'); d.className='evt '+cls;
+  const t=new Date().toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  d.innerHTML=`<b>${esc(name)}</b> <span style="color:var(--muted)">${t}</span><pre>${esc(JSON.stringify(obj,null,1))}</pre>`;
+  $('log').prepend(d);
+}
+
+// ---------------- Chat UI ----------------
+const STEPS=['Begrüßung','Erlaubnis','Frage 1','Frage 2','Frage 3','Termin','Bestätigung','Abschluss'];
+const STEPIDX={consent:1,q0:2,q1:3,q2:4,slot:5,confirm:6,done:7};
+function renderSteps(){
+  const cur = state ? (STEPIDX[state.stage] ?? 0) : -1;
+  $('steps').innerHTML = STEPS.map((s,i)=>`<span class="step ${i<cur?'done':i===cur?'cur':''}">${s}</span>`).join('');
+}
+function addMsg(who,text){
+  const d=document.createElement('div'); d.className='msg '+who;
+  if(who==='agent') d.innerHTML=`<span class="who">${esc(agent())} · KI-Agent</span>`;
+  if(who==='user') d.innerHTML=`<span class="who">${esc(state&&state.lead?state.lead.name:'Anrufer')}</span>`;
+  d.appendChild(document.createTextNode(text)); $('chat').appendChild(d); $('chat').scrollTop=1e9;
+}
+function setChips(list){
+  $('chips').innerHTML=''; (list||[]).forEach(c=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=c; b.onclick=()=>handleUser(c); $('chips').appendChild(b); });
+}
+function setCallState(s){ $('callState').textContent=s; }
+
+// ---------------- Sprache ----------------
+let voices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  voices=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));
+  const prev=$('voiceSel').value;
+  $('voiceSel').innerHTML = voices.length? voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${v.lang})</option>`).join('') : '<option value="">Standardstimme</option>';
+  if(prev && $('voiceSel').querySelector(`option[value="${prev}"]`)) $('voiceSel').value=prev;
+  else { const at=voices.findIndex(v=>/de-AT/i.test(v.lang)); if(at>=0) $('voiceSel').value=String(at); }
+}
+let speaking=false;
+function say(text){
+  addMsg('agent',text); history.push({role:'assistant',content:text});
+  if($('speakSel').value!=='1' || !('speechSynthesis' in window)){ setCallState('Bereit'); return Promise.resolve(); }
+  return new Promise(res=>{
+    try{
+      speechSynthesis.cancel();
+      const ut=new SpeechSynthesisUtterance(text); ut.lang='de-AT';
+      const v=voices[+$('voiceSel').value]; if(v){ ut.voice=v; ut.lang=v.lang; }
+      ut.rate=1.03; speaking=true; setCallState('Spricht');
+      const done=()=>{ speaking=false; setCallState(ended?'Beendet':'Bereit'); res(); };
+      ut.onend=done; ut.onerror=done; speechSynthesis.speak(ut);
+      setTimeout(()=>{ if(speaking) done(); }, 400+text.length*90);
+    }catch(e){ speaking=false; res(); }
+  });
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null, listening=false;
+function startListen(){
+  if(!SR){ $('textIn').focus(); return; }
+  if(!state || ended){ return; }
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  if(listening){ rec && rec.stop(); return; }
+  rec=new SR(); rec.lang=$('recLang').value; rec.interimResults=true; rec.continuous=false;
+  let finalText='';
+  rec.onresult=e=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) finalText+=r[0].transcript; else interim+=r[0].transcript; } $('interim').textContent=interim||finalText; };
+  rec.onerror=e=>{ $('interim').textContent = e.error==='not-allowed' ? 'Mikrofonzugriff verweigert. Bitte erlauben oder tippen.' : ''; };
+  rec.onend=()=>{ listening=false; $('mic').classList.remove('listening'); $('interim').textContent=''; if(finalText.trim()) handleUser(finalText.trim()); else setCallState('Bereit'); };
+  try{ rec.start(); listening=true; $('mic').classList.add('listening'); setCallState('Hört zu'); }catch(e){ listening=false; }
+}
+
+// ---------------- Verstehen (inkl. österreichischer Ausdrücke) ----------------
+const norm = s => ' '+s.toLowerCase().replace(/[.,!?;:]/g,' ').replace(/\s+/g,' ').trim()+' ';
+const YES = /\b(ja|jo|jawohl|genau|passt|gerne?|sicher|klar|freilich|eh|okay|ok|in ordnung|super|perfekt|bitte|richtig|stimmt|leiwand|basst|ja eh|gut)\b/;
+const NO  = /\b(nein|na|naa|nö|ne|nicht|ned|nix|kein|keine|lieber nicht)\b/;
+const isYes = t => YES.test(t) && !/\b(nein|ned|nicht|kein)\b/.test(t);
+const isNo  = t => NO.test(t) && !/\b(ja|passt|gerne)\b/.test(t);
+const intent = {
+  busy: t=>/(keine zeit|grad schlecht|gerade schlecht|später|spaeter|am abend|zurückrufen|zurueckrufen|bin im auto|bin unterwegs|in einer besprechung)/.test(t),
+  who: t=>/(wer (ist|spricht)|wer sind sie|woher haben sie|wie kommen sie|von wo rufen)/.test(t),
+  robot: t=>/(roboter|bist du (eine )?ki|sind sie (eine )?ki|computer|maschine|echter mensch)/.test(t),
+  notint: t=>/(kein interesse|nicht interessiert|interessiert mich nicht|lassen sie mich|nicht mehr anrufen|brauch(e)? nix)/.test(t),
+  price: t=>/(was kostet|preis|kosten|wie teuer|angebot)/.test(t),
+  human: t=>/(mensch|mitarbeiter|berater|chef|persönlich sprechen|verbinden)/.test(t),
+  repeat: t=>/(wie bitte|nochmal|noch einmal|wiederholen|nicht verstanden)/.test(t)
+};
+function pickSlot(t, offered){
+  const all=freeSlots(); const pool = offered && offered.length ? offered : all;
+  const ord=[/\b(erste[nrs]?|ersten|1\.?)\b/, /\b(zweite[nrs]?|2\.?)\b/, /\b(dritte[nrs]?|3\.?)\b/];
+  // Uhrzeit
+  let hh=null, mm=0; let m;
+  if((m=t.match(/halb (\w+)/))){ const w=numWord(m[1]); if(w){ hh=(w-1)<8?(w-1)+12:(w-1); mm=30; } }
+  if(hh===null && (m=t.match(/\b(\d{1,2})[:.](\d{2})\b/))){ hh=+m[1]; mm=+m[2]; }
+  if(hh===null && (m=t.match(/\b(\d{1,2}) ?uhr ?(\d{2})?\b/))){ hh=+m[1]; mm=m[2]?+m[2]:0; }
+  if(hh===null && (m=t.match(/\bum (\d{1,2})\b/))){ hh=+m[1]; }
+  if(hh===null && (m=t.match(/\bum (\w+)\b/))){ const w=numWord(m[1]); if(w) hh=w; }
+  if(hh!==null && hh<8) hh+=12;
+  // Tag
+  let di=null;
+  CAL.forEach((d,i)=>{ if(t.includes(d.name.toLowerCase())) di=i; if(d.rel && t.includes(' '+d.rel+' ')) di=i; });
+  const morning=/vormittag|in der früh|frueh|früh|morgens/.test(t), afternoon=/nachmittag|später am tag|abend/.test(t);
+  let c = all.filter(o=>(di===null||o.di===di));
+  if(hh!==null) c=c.filter(o=>+o.s.t.slice(0,2)===hh).sort((a,b)=>Math.abs(+a.s.t.slice(3)-mm)-Math.abs(+b.s.t.slice(3)-mm));
+  if(morning) c=c.filter(o=>+o.s.t.slice(0,2)<12); if(afternoon) c=c.filter(o=>+o.s.t.slice(0,2)>=12);
+  if(hh!==null || di!==null) return c.length ? {hit:c[0]} : {miss:true, di, hh};
+  for(let i=0;i<ord.length;i++) if(ord[i].test(t) && pool[i]) return {hit:pool[i]};
+  if(/egal|passt beides|wie es ihnen passt|das nächste|der nächste|so früh wie möglich|ehestmöglich/.test(t)) return {hit:pool[0]};
+  if(morning||afternoon) return c.length?{prefer:c.slice(0,2)}:{miss:true};
+  return null;
+}
+function numWord(w){ const m={eins:1,ein:1,zwei:2,drei:3,vier:4,fünf:5,fuenf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12,zwoelf:12}; return m[w]||(/^\d+$/.test(w)?+w:null); }
+
+// ---------------- Gesprächsablauf (regelbasiert) ----------------
+let state=null, history=[], ended=true, busy=false;
+function fresh(lead){ return {lead, stage:'consent', answers:{}, offered:[], chosen:null, notes:[], status:'offen', turns:0}; }
+function offerTwo(){ const f=freeSlots(); state.offered=f.slice(0,2); return state.offered; }
+function offerLine(list){ return list.length===2 ? `Ich hätte ${slotText(list[0])}, oder ${slotText(list[1])}. Was passt Ihnen besser?` : list.length? `Ich hätte ${slotText(list[0])}. Passt das?` : 'Leider ist in den nächsten Tagen nichts mehr frei. Ich notiere einen Rückruf durch das Team.'; }
+
+async function ruleEngine(raw){
+  const t=norm(raw), I=ind(), L=state.lead;
+  if(intent.repeat(t)) return history.filter(h=>h.role==='assistant').slice(-1)[0]?.content || 'Gerne nochmal.';
+  if(intent.robot(t)) return `Ja, ich bin ${agent()}, die digitale Assistentin von ${biz()}. Ich nehme nur kurz Ihre Anfrage auf und buche einen Termin mit unserem Team. ${resumeQ()}`;
+  if(intent.who(t)) return `Ich rufe im Auftrag von ${biz()} an, weil Sie gerade auf unserer Website eine Anfrage zu „${L.anliegen}“ geschickt und einem Rückruf zugestimmt haben. ${resumeQ()}`;
+  if(intent.notint(t)){ state.status='kein Interesse'; state.stage='done'; logEvt('warn','lead.not_interested',{name:L.name}); return `Alles klar, danke für Ihre Ehrlichkeit. Ich vermerke das, und Sie werden nicht mehr angerufen. Einen schönen Tag noch, auf Wiederhören!`; }
+  if(intent.busy(t) && state.stage!=='slot' && state.stage!=='confirm'){ state.status='Rückruf später'; state.stage='done'; logEvt('warn','callback.scheduled',{name:L.name, when:'heute Abend (Wunsch des Kunden)'}); return `Kein Problem, dann melden wir uns später nochmal. Ich habe einen Rückruf für heute Abend notiert. Schönen Tag noch, auf Wiederhören!`; }
+  if(intent.price(t) && state.stage!=='confirm'){ state.notes.push('Preisfrage gestellt'); return `Gute Frage. Den genauen Preis kann Ihnen unser Team erst nach dem ${I.meeting.includes('Besichtigung')?'Termin vor Ort':'Beratungsgespräch'} seriös nennen, das Gespräch selbst ist für Sie unverbindlich. ${resumeQ()}`; }
+  if(intent.human(t) && state.stage!=='done'){ state.notes.push('Wunsch nach persönlichem Gespräch'); return `Verstehe. Genau dafür buche ich Ihnen ja den Termin direkt mit unserem Team. ${resumeQ()}`; }
+
+  switch(state.stage){
+    case 'consent':
+      if(isNo(t)){ state.status='Rückruf später'; state.stage='done'; logEvt('warn','callback.scheduled',{name:L.name}); return 'Kein Problem. Wann darf ich Sie wieder anrufen? Ich notiere einen Rückruf für später. Auf Wiederhören!'; }
+      state.stage='q0'; return `Super, danke. Es dauert nur zwei Minuten. ${I.qs[0].q(L.anliegen)}`;
+    case 'q0': case 'q1': case 'q2': {
+      const i=+state.stage[1]; const q=I.qs[i];
+      if(raw.trim().length<2) return 'Entschuldigung, das habe ich nicht ganz verstanden. '+q.q();
+      state.answers[q.k]=raw.trim(); logEvt('','lead.answer',{frage:q.k, antwort:raw.trim()});
+      if(i<2){ state.stage='q'+(i+1); return ack(i)+' '+I.qs[i+1].q(); }
+      state.stage='slot'; const o=offerTwo();
+      return `Danke, das hilft unserem Team sehr. Dann buche ich Ihnen gleich ${I.acc}. ${offerLine(o)}`;
+    }
+    case 'slot': {
+      if(isNo(t) && !pickSlot(t,state.offered)){ const f=altSlots(state.offered); state.offered=f; return `Kein Problem. ${offerLine(f)} Sie können mir auch einfach einen Tag und eine Uhrzeit nennen.`; }
+      const p=pickSlot(t,state.offered);
+      if(p&&p.hit){ state.chosen=p.hit; state.stage='confirm'; return `Gut, also ${slotText(p.hit)} für ${I.acc}. Soll ich den Termin so fix eintragen?`; }
+      if(p&&p.prefer){ state.offered=p.prefer; return offerLine(p.prefer); }
+      if(p&&p.miss){ const f=freeSlots().filter(o=>p.di==null||o.di===p.di).slice(0,2); state.offered=f.length?f:freeSlots().slice(0,2); return `Da ist leider schon belegt. ${offerLine(state.offered)}`; }
+      if(isYes(t) && state.offered.length){ state.chosen=state.offered[0]; state.stage='confirm'; return `Gut, also ${slotText(state.offered[0])}. Soll ich den Termin so fix eintragen?`; }
+      return `Welcher Termin passt Ihnen? ${offerLine(state.offered)}`;
+    }
+    case 'confirm':
+      if(isYes(t)){ return book(); }
+      if(isNo(t)){ state.stage='slot'; const f=altSlots([state.chosen].concat(state.offered)); state.offered=f; state.chosen=null; return `Alles klar. ${offerLine(f)}`; }
+      return `Soll ich ${slotText(state.chosen)} fix eintragen? Ja oder nein?`;
+    case 'done': return 'Danke nochmal, auf Wiederhören!';
+  }
+  return 'Entschuldigung, können Sie das bitte nochmal sagen?';
+}
+function altSlots(ex){ const key=o=>o.di+'-'+o.si, ks=new Set(ex.filter(Boolean).map(key)); const all=freeSlots(); const r=all.filter(o=>!ks.has(key(o))); const pick=[]; r.forEach(o=>{ if(pick.length<2 && !pick.some(p=>p.di===o.di)) pick.push(o); }); r.forEach(o=>{ if(pick.length<2 && !pick.includes(o)) pick.push(o); }); return pick.length?pick:all.slice(0,2); }
+function ack(i){ return ['Danke.','Alles klar, notiert.','Verstehe.'][i%3]; }
+function resumeQ(){
+  const I=ind();
+  if(state.stage==='consent') return 'Passt es gerade für zwei Minuten?';
+  if(state.stage.startsWith('q')) return I.qs[+state.stage[1]].q();
+  if(state.stage==='slot') return offerLine(state.offered);
+  if(state.stage==='confirm') return `Soll ich ${slotText(state.chosen)} fix eintragen?`;
+  return '';
+}
+function book(){
+  const o=state.chosen, I=ind(), L=state.lead;
+  o.s.booked=L.name; state.stage='done'; state.status='Termin gebucht'; renderCal();
+  const iso=new Date(o.day.date); const [h,m]=o.s.t.split(':'); iso.setHours(+h,+m);
+  logEvt('ok','google_calendar.event.created',{summary:`${I.meeting}: ${L.name}`, start:iso.toISOString(), duration_min:I.dur, description:`Tel. ${L.phone} · ${L.anliegen}`});
+  finishSheet();
+  return `Perfekt, ist eingetragen: ${slotText(o)}. Sie bekommen gleich eine Bestätigung. Danke, ${L.name.split(' ')[0]}, und einen schönen Tag noch. Auf Wiederhören!`;
+}
+let sheetIdx=-1;
+function finishSheet(){
+  const L=state.lead, I=ind();
+  const ans=Object.entries(state.answers).map(([k,v])=>`${k}: ${v}`).join(' | ') || '—';
+  const sum = state.status==='Termin gebucht'
+    ? `${L.name} interessiert sich für ${L.anliegen}. ${Object.values(state.answers).join('; ')}. ${I.meeting} gebucht.${state.notes.length?' Hinweis: '+state.notes.join(', ')+'.':''}`
+    : `${L.name} (${L.anliegen}): ${state.status}.${state.notes.length?' Hinweis: '+state.notes.join(', ')+'.':''}`;
+  const row={ts:new Date().toLocaleString('de-AT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}), name:L.name, tel:L.phone, anl:L.anliegen, ans, term: state.chosen&&state.status==='Termin gebucht'? `${state.chosen.day.name.slice(0,2)} ${fmtDate(state.chosen.day.date)} ${state.chosen.s.t}`:'—', st:state.status, sum};
+  if(sheetIdx>=0) SHEET[sheetIdx]=row; else { SHEET.push(row); sheetIdx=SHEET.length-1; }
+  renderSheet(sheetIdx);
+  logEvt('ok','google_sheets.row.appended',row);
+}
+
+// ---------------- Optional: OpenAI ----------------
+async function llm(){
+  const I=ind(), L=state.lead;
+  const free=freeSlots().map(slotText);
+  const sys=`Du bist ${agent()}, eine freundliche KI-Telefonassistentin von "${biz()}" (Branche: ${IK==='auto'?'Autohaus':IK==='hand'?'Handwerksbetrieb':'Reinigungsfirma'}) in Österreich. Du rufst ${L.name} zurück, der/die soeben über die Website eine Anfrage zu "${L.anliegen}" geschickt und einem Rückruf zugestimmt hat. Sprich natürliches Deutsch mit österreichischer Note, sehr kurze Sätze (max. 2 Sätze), siezen. Verstehe österreichische Ausdrücke (passt, jo, na, ned, heuer, Jänner). Ablauf: 1) kurz fragen ob es passt, 2) diese 3 Fragen nacheinander stellen: ${I.qs.map(q=>q.k).join(', ')}, 3) ${I.acc} anbieten, NUR aus diesen freien Zeiten: ${free.join(' / ')}, 4) bestätigen lassen. Keine Preise nennen. Antworte NUR als JSON: {"reply":"...","stage":"consent|q0|q1|q2|slot|confirm|done","answers":{"${I.qs[0].k}":"","${I.qs[1].k}":"","${I.qs[2].k}":""},"booked_slot":"exakter Text aus der Liste oder leer"}`;
+  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('apiKey').value.trim()},
+    body:JSON.stringify({model:$('model').value.trim()||'gpt-4o-mini',temperature:0.4,response_format:{type:'json_object'},messages:[{role:'system',content:sys},...history.slice(-14)]})});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j=await r.json(); const o=JSON.parse(j.choices[0].message.content);
+  if(o.answers) Object.entries(o.answers).forEach(([k,v])=>{ if(v) state.answers[k]=v; });
+  if(o.booked_slot){ const hit=freeSlots().find(x=>slotText(x)===o.booked_slot); if(hit){ state.chosen=hit; hit.s.booked=L.name; state.status='Termin gebucht'; renderCal(); logEvt('ok','google_calendar.event.created',{summary:`${I.meeting}: ${L.name}`, slot:o.booked_slot}); } }
+  if(o.stage) state.stage=o.stage;
+  return o.reply||'…';
+}
+
+// ---------------- Hauptlogik ----------------
+async function handleUser(text){
+  if(!text||busy||!state||ended) return;
+  busy=true; state.turns++;
+  addMsg('user',text); history.push({role:'user',content:text}); setCallState('Denkt nach');
+  let reply;
+  try{ reply = $('apiKey').value.trim() ? await llm() : await ruleEngine(text); }
+  catch(err){ addMsg('sys','KI-Fehler ('+err.message+'), nutze den eingebauten Ablauf.'); reply=await ruleEngine(text); }
+  renderSteps(); setChips(chipsFor()); busy=false;
+  await say(reply);
+  if(state.stage==='done') endCall();
+}
+function chipsFor(){
+  if(!state||ended) return [];
+  const I=ind();
+  switch(state.stage){
+    case 'consent': return ['Ja, passt','Wer spricht da?','Grad schlecht, rufen Sie später an'];
+    case 'q0': case 'q1': case 'q2': return I.qs[+state.stage[1]].chips.concat(state.stage==='q0'?['Was kostet das ungefähr?']:[]);
+    case 'slot': return ['Der erste passt','Lieber am Nachmittag', (CAL[1]?CAL[1].name:'Mittwoch')+' um halb elf','Geht beides ned'];
+    case 'confirm': return ['Ja, bitte eintragen','Na, doch lieber ein anderer Termin'];
+  }
+  return [];
+}
+function endCall(){
+  if(ended) return; ended=true;
+  if(listening && rec) rec.stop();
+  if(state.status==='offen'){ state.status='aufgelegt'; }
+  if(state.status!=='Termin gebucht' || sheetIdx<0) finishSheet();
+  logEvt('','call.ended',{status:state.status, dauer_runden:state.turns});
+  addMsg('sys','Anruf beendet. Ergebnis im Kalender und im Google Sheet rechts.');
+  setCallState('Beendet'); setChips([]); $('mic').disabled=true; $('submitBtn').disabled=false; $('quickBtn').disabled=false;
+}
+let timer=null;
+function startFlow(lead){
+  if(timer) clearInterval(timer);
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  ended=true; state=null; history=[]; sheetIdx=-1; $('chat').innerHTML=''; setChips([]); renderSteps();
+  $('submitBtn').disabled=true; $('quickBtn').disabled=true;
+  logEvt('','form.submitted',{name:lead.name, phone:lead.phone, anliegen:lead.anliegen, consent:true, quelle:'Website-Formular'});
+  logEvt('','call.scheduled',{to:lead.phone, delay:'< 2 Minuten (live)', demo_delay:'5 Sekunden'});
+  let n=5; $('countdown').textContent=`Anfrage eingegangen. KI-Anruf startet in ${n} s … (live: innerhalb von 2 Minuten)`;
+  timer=setInterval(()=>{ n--; if(n>0){ $('countdown').textContent=`Anfrage eingegangen. KI-Anruf startet in ${n} s … (live: innerhalb von 2 Minuten)`; return; }
+    clearInterval(timer); timer=null; $('countdown').textContent='📞 Der KI-Agent ruft an.'; startCall(lead); },1000);
+}
+async function startCall(lead){
+  state=fresh(lead); ended=false; $('mic').disabled=false; renderSteps();
+  $('callInfo').textContent=`Ausgehender Anruf an ${lead.name} · ${lead.phone}`;
+  addMsg('sys','Verbunden: ausgehender Anruf');
+  logEvt('','call.started',{direction:'outbound', to:lead.phone, voice:'Deutsch (AT)', agent:agent()});
+  setChips(chipsFor());
+  await say(`Grüß Gott, spreche ich mit ${lead.name}? Hier ist ${agent()}, die digitale Assistentin von ${biz()}. Sie haben uns gerade eine Anfrage zu „${lead.anliegen}“ geschickt. Passt es kurz für zwei Minuten?`);
+}
+
+// ---------------- Init ----------------
+function applyInd(){
+  const I=ind();
+  $('fQLabel').textContent=I.label; $('fQ').innerHTML=I.opts.map(o=>`<option>${esc(o)}</option>`).join('');
+  $('bizName').placeholder=I.biz;
+  const cur=$('bizName').value.trim(); if(!cur || Object.values(IND).some(x=>x.biz===cur)) $('bizName').value=I.biz;
+  $('bizTitle').textContent=biz(); document.querySelectorAll('.bizInline').forEach(e=>e.textContent=biz());
+  buildCal(); sheetIdx=-1; renderSheet(-1);
+}
+$('indSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(state && !ended) endCall();
+  IK=b.dataset.k; $('indSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b)); applyInd();
+  $('chat').innerHTML=''; $('countdown').textContent=''; $('callInfo').textContent='Noch kein Anruf. Füllen Sie links das Formular aus oder starten Sie mit Beispieldaten.'; state=null; renderSteps();
+});
+$('leadForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('fName').value.trim(), phone=$('fPhone').value.trim();
+  if(!name||!phone){ $('countdown').textContent='Bitte Name und Telefonnummer ausfüllen.'; return; }
+  if(!$('fConsent').checked){ $('countdown').textContent='Bitte der telefonischen Kontaktaufnahme zustimmen.'; return; }
+  startFlow({name, phone, anliegen:$('fQ').value});
+});
+$('quickBtn').onclick=()=>{ $('fName').value='Thomas Huber'; $('fPhone').value='+43 664 1234567'; $('fConsent').checked=true; startFlow({name:'Thomas Huber', phone:'+43 664 1234567', anliegen:$('fQ').value}); };
+$('endBtn').onclick=()=>{ if(state&&!ended){ addMsg('sys','Aufgelegt.'); endCall(); } };
+$('mic').onclick=startListen;
+$('sendBtn').onclick=()=>{ const v=$('textIn').value.trim(); $('textIn').value=''; handleUser(v); };
+$('textIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('sendBtn').click(); });
+$('bizName').addEventListener('input',()=>{ $('bizTitle').textContent=biz(); document.querySelectorAll('.bizInline').forEach(e=>e.textContent=biz()); });
+function updateMode(){ const on=!!$('apiKey').value.trim(); $('modeBadge').textContent=on?'KI-Modus · OpenAI':'Demo-Modus · eingebauter Ablauf'; $('modeBadge').classList.toggle('on',on); }
+$('apiKey').addEventListener('input',updateMode);
+if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=loadVoices; }
+$('speechBadge').textContent = SR?'Sprache: Mikrofon bereit':'Spracheingabe nicht verfügbar: Chrome/Edge nutzen oder tippen'; $('speechBadge').classList.toggle('on',!!SR);
+$('mic').disabled=true; updateMode(); loadVoices(); applyInd(); renderSteps();
+window.__poc={handleUser,ruleEngine,getState:()=>state,startCall,startFlow,freeSlots,slotText,pickSlot,norm,setInd:k=>{IK=k;applyInd();}};
+})();
+</script>
+</body>
+</html>
