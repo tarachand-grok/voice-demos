@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PropVoice AI – Real Estate Calling Agent (Demo)</title>
+<style>
+  :root{--bg:#07131a;--panel:#0d1f29;--panel2:#132a36;--line:#1f3d4c;--text:#e9f5f8;--muted:#8fb0bd;--brand:#14b8a6;--brand2:#f59e0b;--ok:#22c55e;--warn:#f59e0b;--wa:#25d366}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans Devanagari","Noto Sans Gujarati",sans-serif;background:radial-gradient(1100px 600px at 0% -10%,#0f766e44,transparent),radial-gradient(900px 500px at 100% 0%,#b4530933,transparent),var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:16px 28px;border-bottom:1px solid var(--line);background:#07131acc;backdrop-filter:blur(6px);position:sticky;top:0;z-index:5}
+  .logo{display:flex;gap:12px;align-items:center}
+  .mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-weight:800;color:#04201c;font-size:16px}
+  .logo h1{font-size:17px;margin:0}
+  .logo small{color:var(--muted);display:block;font-size:12px}
+  .badge{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.on{border-color:#22c55e66;color:#86efac}
+  .tenant{max-width:1400px;margin:16px auto 0;padding:0 28px}
+  .tbar{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .tbar .tname{display:flex;flex-direction:column;gap:4px;min-width:210px}
+  .tbar .tname label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .tbar select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(92px,1fr));gap:8px;flex:1}
+  @media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:#0a1a22;border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+  .kpi span{font-size:10.5px;color:var(--muted);display:block}
+  .kpi b{font-size:19px}
+  .kpi b.bump{color:#5eead4}
+  .tnote{font-size:11px;color:var(--muted);width:100%}
+  main{display:grid;grid-template-columns:1.2fr .95fr;gap:20px;padding:18px 28px 22px;max-width:1400px;margin:0 auto}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h2 .r{text-transform:none;letter-spacing:0;font-size:11.5px}
+  .bar2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line);background:#0a1a22}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{background:transparent;border:none;color:var(--muted);padding:7px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .seg button.on{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff}
+  .seg .lbl{font-size:11px;color:var(--muted);padding:7px 8px 7px 10px;border-right:1px solid var(--line)}
+  #chat{height:600px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:84%;padding:10px 14px;border-radius:14px;line-height:1.55;font-size:14.5px;white-space:pre-wrap}
+  .msg.agent{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+  .msg.user{background:linear-gradient(135deg,#0d9488,#0e7490);align-self:flex-end;border-top-right-radius:4px}
+  .msg.sys{align-self:center;font-size:12px;color:var(--muted);background:none;padding:2px;text-align:center}
+  .msg .who{font-size:11px;opacity:.7;display:block;margin-bottom:3px}
+  .msg .tag{font-size:10px;opacity:.8;margin-left:6px;border:1px solid #ffffff33;border-radius:6px;padding:0 5px}
+  .msg,.wa{flex:none}
+  .wa{align-self:flex-start;width:min(360px,90%);border-radius:12px;overflow:hidden;border:1px solid #1f6f4a;background:#0b141a;font-size:13.5px}
+  .wa .wh{background:#075e54;color:#fff;padding:8px 12px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
+  .wa .wb{margin:10px;background:#005c4b;color:#e9fff6;border-radius:10px;border-top-right-radius:2px;padding:10px 12px;line-height:1.5;white-space:pre-wrap}
+  .wa .wb a{color:#8ef5d0;word-break:break-all}
+  .wa .wf{font-size:10.5px;color:#9fbfb3;padding:0 12px 9px;display:flex;justify-content:space-between}
+  #interim{padding:0 18px 10px;color:var(--muted);font-style:italic;font-size:13px;min-height:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+  .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:#0a1a22;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .chip:hover{color:var(--text);border-color:var(--brand)}
+  .controls{display:flex;gap:10px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);background:#0a1a22;flex-wrap:wrap}
+  #mic{width:60px;height:60px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--brand),#0f766e);color:#03201c;font-size:25px;flex:none;transition:transform .15s}
+  #mic:hover{transform:scale(1.05)}
+  #mic.listening{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #22c55e88}70%{box-shadow:0 0 0 16px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}
+  #textIn{flex:1;min-width:180px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font-size:14px;font-family:inherit}
+  button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer;font-size:13px;font-family:inherit}
+  button.ghost:hover{border-color:var(--brand)}
+  button.end{border-color:#ef444477;color:#fecaca}
+  .side{display:flex;flex-direction:column;gap:18px}
+  #listings{max-height:330px;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .lst{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#0a1a22;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px}
+  .lst b{font-size:13.5px}
+  .lst .meta{color:var(--muted)}
+  .lst .price{font-weight:700;text-align:right;color:#fde68a}
+  .lst.dim{opacity:.45}
+  .lst.match{border-color:#14b8a688}
+  .lst.focus{border-color:var(--brand2);box-shadow:0 0 0 1px var(--brand2) inset}
+  .rank{font-size:10px;border-radius:6px;padding:1px 6px;background:#14b8a633;color:#5eead4;margin-left:6px}
+  .sub{font-size:11.5px;color:var(--muted);padding:8px 14px 0}
+  table.kv{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.kv td{padding:6px 14px;border-bottom:1px solid #16303c;vertical-align:top}
+  table.kv td:first-child{color:var(--muted);width:40%}
+  table.kv td.empty{color:#4b6b78}
+  #summary{padding:14px 18px;font-size:13px;line-height:1.6;color:#d6f3ee}
+  #summary .ph{color:var(--muted)}
+  #summary ul{margin:6px 0 0;padding-left:18px}
+  #log{height:180px;overflow-y:auto;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+  .evt{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:8px;padding:5px 9px;margin-bottom:6px;background:#0a1a22}
+  .evt b{color:#5eead4}
+  .evt.wa{border-left-color:var(--wa)}.evt.wa b{color:#86efac}.evt.cal{border-left-color:var(--brand2)}.evt.cal b{color:#fcd34d}.evt.xfer{border-left-color:#f472b6}.evt.xfer b{color:#f9a8d4}
+  .evt pre{margin:3px 0 0;white-space:pre-wrap;color:#cbd5e1}
+  .settings{padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .settings label{color:var(--muted);font-size:12px}
+  .settings input,.settings select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .how{padding:12px 18px;font-size:13px;line-height:1.55;color:#cdeee9}
+  .how ol{margin:6px 0 0;padding-left:18px}
+  .how li{margin-bottom:4px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 20px 26px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="mark">PV</div>
+    <div>
+      <h1>PropVoice AI · Real Estate Calling Agent <span class="badge" style="vertical-align:middle;margin-left:6px">Demo brand</span></h1>
+      <small>Inbound &amp; outbound property calls in English · हिन्दी · ગુજરાતી · live listing search, site visits, WhatsApp, transfers and call summaries (Chrome or Edge)</small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge" id="langBadge">Language: English</span>
+    <span class="badge" id="modeBadge">Demo mode · built-in flow</span>
+    <span class="badge" id="speechBadge">Speech: checking…</span>
+  </div>
+</header>
+
+<div class="tenant">
+  <div class="tbar">
+    <div class="tname">
+      <label>Broker dashboard · tenant</label>
+      <select id="tenantSel">
+        <option value="realty">Sample Realty (sample broker)</option>
+        <option value="builders">Sample Builders (sample developer)</option>
+      </select>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>Calls today</span><b id="kCalls">0</b></div>
+      <div class="kpi"><span>Leads qualified</span><b id="kLeads">0</b></div>
+      <div class="kpi"><span>Site visits booked</span><b id="kVisits">0</b></div>
+      <div class="kpi"><span>Follow-ups</span><b id="kFollow">0</b></div>
+      <div class="kpi"><span>Transfers to sales</span><b id="kXfer">0</b></div>
+      <div class="kpi"><span>WhatsApp sent</span><b id="kWa">0</b></div>
+    </div>
+    <div class="tnote">Multi-tenant view: each business has its own listings, AI agent settings, numbers and dashboard. Switch tenant to see a different listing set. Counts start from sample figures and update live from this call.</div>
+  </div>
+</div>
+
+<main>
+  <section class="card">
+    <h2>Live call <span class="r" id="callState">Idle</span></h2>
+    <div class="bar2">
+      <div class="seg" id="modeSeg"><span class="lbl">Call</span><button data-m="in" class="on">Inbound</button><button data-m="out">Outbound to lead</button></div>
+      <div class="seg" id="langSeg"><span class="lbl">Language</span><button data-l="en" class="on">English</button><button data-l="hi">हिन्दी</button><button data-l="gu">ગુજરાતી</button></div>
+    </div>
+    <div id="chat" aria-live="polite"></div>
+    <div id="interim"></div>
+    <div class="chips" id="chips"></div>
+    <div class="controls">
+      <button id="mic" title="Click to talk / stop">🎙</button>
+      <input id="textIn" placeholder="Click the mic and talk, or type here (English, हिन्दी, ગુજરાતી or Hinglish) and press Enter…" />
+      <button class="ghost" id="sendBtn">Send</button>
+      <button class="ghost end" id="endBtn" title="End the call and generate the summary">End call</button>
+      <button class="ghost" id="resetBtn" title="Start a new call">New call</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>Matched listings <span class="r badge">sample listings</span></h2>
+      <div class="sub" id="lstNote">Listings database for this tenant. Matches are searched live during the call.</div>
+      <div id="listings"></div>
+    </section>
+
+    <section class="card">
+      <h2>Captured lead <span class="r" id="callTimer">00:00</span></h2>
+      <table class="kv" id="leadTbl"></table>
+    </section>
+
+    <section class="card">
+      <h2>AI call summary <button class="ghost" id="dlBtn" style="padding:5px 10px;font-size:11.5px;text-transform:none;letter-spacing:0">Download transcript</button></h2>
+      <div id="summary"><span class="ph">Generated automatically when the call ends (or press “End call”).</span></div>
+    </section>
+
+    <section class="card">
+      <h2>Platform events <span class="r">simulated</span></h2>
+      <div id="log"></div>
+    </section>
+
+    <section class="card">
+      <h2>How it works in production</h2>
+      <div class="how">
+        <ol>
+          <li><b>Telephony:</b> Indian numbers for inbound calls and an outbound dialer for new enquiries, via Twilio, Exotel or Plivo, with audio streamed to the agent in real time.</li>
+          <li><b>Speech:</b> streaming speech-to-text for English, Hindi, Gujarati and code-mixed speech, and natural Indian voices from ElevenLabs or Sarvam-style multilingual TTS.</li>
+          <li><b>Agent brain:</b> an LLM with tools: <i>search_listings</i>, <i>book_site_visit</i>, <i>schedule_followup</i>, <i>send_whatsapp</i>, <i>transfer_to_rep</i>, working on each tenant's own listings database.</li>
+          <li><b>WhatsApp Business API:</b> approved templates for property cards, location pins and visit reminders.</li>
+          <li><b>Records:</b> every call keeps its recording, transcript and AI summary, linked to the lead in the dashboard or CRM.</li>
+          <li><b>Multi-tenant SaaS:</b> businesses sign up, upload listings, set their agent's voice, languages and transfer numbers, and track calls, leads and visits; each tenant's data is kept separate.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Settings</h2>
+      <div class="settings">
+        <div class="row">
+          <div><label>Agent name</label><input id="agentName" value="Asha" /></div>
+          <div><label>Speak replies</label><select id="speakSel"><option value="1">Yes</option><option value="0">No (text only)</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>English voice</label><select id="voiceEn"></select></div>
+          <div><label>Hindi voice</label><select id="voiceHi"></select></div>
+          <div><label>Gujarati voice</label><select id="voiceGu"></select></div>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted)">Speech recognition follows the language switch (en-IN / hi-IN / gu-IN). Some browsers have no Gujarati voice; replies are then shown as text.</div>
+        <details><summary style="cursor:pointer;color:var(--muted);font-size:12px">Advanced</summary>
+          <div style="margin-top:10px"><label>Optional: OpenAI API key for free-form replies (kept only in this browser tab, sent only to OpenAI)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Leave empty to use the built-in demo flow" /></div>
+          <div style="margin-top:10px"><label>OpenAI model</label><input id="model" value="gpt-4o-mini" /></div>
+        </details>
+      </div>
+    </section>
+  </aside>
+</main>
+<footer>PropVoice AI is a demo brand. Sample Realty, Sample Builders, the lead and all listings are sample data. No real calls, bookings or WhatsApp messages are made, and nothing is saved. Speech uses your browser's built-in engine.<br><span style="display:inline-block;margin-top:8px;color:#ccfbf1">Built by <b>UltraGenius Tech</b></span></footer>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+
+// ---------- sample data ----------
+const TENANTS={realty:{name:'Sample Realty',kpi:{calls:46,leads:19,visits:7,follow:11,xfer:4,wa:23}},builders:{name:'Sample Builders',kpi:{calls:18,leads:9,visits:3,follow:5,xfer:2,wa:10}}};
+const CITY={
+  ahd:{en:'Ahmedabad',hi:'अहमदाबाद',gu:'અમદાવાદ',al:['ahmedabad','amdavad','ahmadabad','अहमदाबाद','અમદાવાદ']},
+  srt:{en:'Surat',hi:'सूरत',gu:'સુરત',al:['surat','सूरत','सुरत','સુરત']},
+  gnr:{en:'Gandhinagar',hi:'गांधीनगर',gu:'ગાંધીનગર',al:['gandhinagar','गांधीनगर','गाँधीनगर','ગાંધીનગર']},
+  vad:{en:'Vadodara',hi:'वडोदरा',gu:'વડોદરા',al:['vadodara','baroda','वडोदरा','बड़ौदा','વડોદરા']}
+};
+const LOC={
+  prahlad:{city:'ahd',en:'Prahlad Nagar',hi:'प्रह्लाद नगर',gu:'પ્રહલાદનગર',al:['prahlad nagar','prahladnagar','प्रह्लाद नगर','प्रहलाद नगर','પ્રહલાદનગર','પ્રહલાદ નગર']},
+  bopal:{city:'ahd',en:'Bopal',hi:'बोपल',gu:'બોપલ',al:['bopal','बोपल','બોપલ']},
+  gota:{city:'ahd',en:'Gota',hi:'गोता',gu:'ગોતા',al:['gota','गोता','ગોતા']},
+  satellite:{city:'ahd',en:'Satellite',hi:'सैटेलाइट',gu:'સેટેલાઇટ',al:['satellite','सैटेलाइट','સેટેલાઇટ']},
+  vesu:{city:'srt',en:'Vesu',hi:'वेसु',gu:'વેસુ',al:['vesu','वेसु','वेसू','વેસુ']},
+  adajan:{city:'srt',en:'Adajan',hi:'अडाजण',gu:'અડાજણ',al:['adajan','अडाजण','अडाजन','અડાજણ']},
+  gift:{city:'gnr',en:'GIFT City',hi:'गिफ्ट सिटी',gu:'ગિફ્ટ સિટી',al:['gift city','giftcity','गिफ्ट सिटी','ગિફ્ટ સિટી']},
+  kudasan:{city:'gnr',en:'Kudasan',hi:'कुडासन',gu:'કુડાસણ',al:['kudasan','कुडासन','કુડાસણ']},
+  alkapuri:{city:'vad',en:'Alkapuri',hi:'अलकापुरी',gu:'અલકાપુરી',al:['alkapuri','अलकापुरी','અલકાપુરી']},
+  gotri:{city:'vad',en:'Gotri',hi:'गोत्री',gu:'ગોત્રી',al:['gotri','गोत्री','ગોત્રી']}
+};
+const AMEN={parking:{en:'covered parking',hi:'कवर्ड पार्किंग',gu:'કવર્ડ પાર્કિંગ'},lift:{en:'lift',hi:'लिफ़्ट',gu:'લિફ્ટ'},gym:{en:'gym',hi:'जिम',gu:'જિમ'},pool:{en:'swimming pool',hi:'स्विमिंग पूल',gu:'સ્વિમિંગ પૂલ'},garden:{en:'garden',hi:'गार्डन',gu:'ગાર્ડન'},security:{en:'24x7 security',hi:'24x7 सिक्योरिटी',gu:'24x7 સિક્યોરિટી'},clubhouse:{en:'clubhouse',hi:'क्लबहाउस',gu:'ક્લબહાઉસ'},backup:{en:'power backup',hi:'पावर बैकअप',gu:'પાવર બેકઅપ'}};
+const LISTINGS=[
+  {id:'L-101',name:'Sunrise Greens',loc:'prahlad',bhk:3,type:'buy',price:11500000,area:1650,poss:'ready',amen:['parking','lift','gym','pool','security'],t:['realty']},
+  {id:'L-102',name:'Aangan Residency',loc:'bopal',bhk:2,type:'buy',price:6200000,area:1150,poss:'ready',amen:['parking','lift','garden','security'],t:['realty']},
+  {id:'L-103',name:'Nilkanth Park',loc:'gota',bhk:2,type:'buy',price:4800000,area:1050,poss:'Dec 2027',amen:['parking','lift','garden','clubhouse'],t:['realty','builders']},
+  {id:'L-104',name:'Riverview Heights',loc:'vesu',bhk:2,type:'buy',price:7200000,area:1250,poss:'ready',amen:['parking','lift','gym','security','backup'],t:['realty']},
+  {id:'L-105',name:'Tapi Vista',loc:'adajan',bhk:3,type:'buy',price:9500000,area:1580,poss:'Jun 2027',amen:['parking','lift','pool','clubhouse'],t:['realty','builders']},
+  {id:'L-106',name:'GIFT Towers',loc:'gift',bhk:2,type:'rent',price:32000,area:1100,poss:'ready',amen:['parking','lift','gym','security'],t:['realty']},
+  {id:'L-107',name:'Kudasan Crest',loc:'kudasan',bhk:3,type:'buy',price:7800000,area:1500,poss:'ready',amen:['parking','lift','garden','backup'],t:['realty','builders']},
+  {id:'L-108',name:'Banyan Court',loc:'alkapuri',bhk:3,type:'rent',price:28000,area:1450,poss:'ready',amen:['parking','lift','security'],t:['realty']},
+  {id:'L-109',name:'Gotri Meadows',loc:'gotri',bhk:2,type:'buy',price:4500000,area:1080,poss:'ready',amen:['parking','garden','security'],t:['realty']},
+  {id:'L-110',name:'Satellite Square',loc:'satellite',bhk:2,type:'rent',price:22000,area:1000,poss:'ready',amen:['parking','lift','backup'],t:['realty']},
+  {id:'L-111',name:'Vesu Skyline',loc:'vesu',bhk:2,type:'buy',price:6800000,area:1180,poss:'Mar 2028',amen:['parking','lift','gym','pool','clubhouse'],t:['builders']}
+];
+const SAMPLE_LEAD={name:{en:'Rohan',hi:'रोहन',gu:'રોહન'},full:'Rohan Mehta',phone:'+91 98XXX XXX21 (masked)',source:'Website enquiry, yesterday (sample)'};
+const REP='Karan';
+const LOCALE={en:'en-IN',hi:'hi-IN',gu:'gu-IN'};
+const LANG_LABEL={en:'English',hi:'हिन्दी',gu:'ગુજરાતી'};
+
+// ---------- state ----------
+let S=null, mode='in', lang='en', history=[], kpiLive={realty:{...TENANTS.realty.kpi},builders:{...TENANTS.builders.kpi}};
+const tenantKey=()=>$('tenantSel').value;
+const tenant=()=>TENANTS[tenantKey()].name;
+const agent=()=>$('agentName').value.trim()||'Asha';
+const pool=()=>LISTINGS.filter(x=>x.t.includes(tenantKey()));
+const byId=id=>LISTINGS.find(x=>x.id===id);
+function fresh(){
+  return {active:true,lang,mode,started:Date.now(),callId:'CALL-'+Math.random().toString(36).slice(2,8).toUpperCase(),
+    lead:{name:null,phone:null,source:null,intent:null,city:null,loc:null,bhk:null,budget:null,poss:null},
+    matches:[],exact:true,searched:false,focus:null,visit:null,follow:null,wa:[],transfer:null,awaiting:null,lastAsked:null,askedPoss:false,outBusy:false,transcript:[],langs:new Set([lang])};
+}
+
+// ---------- helpers ----------
+function addMsg(role,text,tag){
+  const d=document.createElement('div'); d.className='msg '+role;
+  if(role==='agent'||role==='user'){ const w=document.createElement('span'); w.className='who'; w.textContent=role==='agent'?agent()+' (AI agent)':(S&&S.mode==='out'?'Lead':'Caller'); if(tag){const t=document.createElement('span'); t.className='tag'; t.textContent=tag; w.appendChild(t);} d.appendChild(w); }
+  d.appendChild(document.createTextNode(text)); $('chat').appendChild(d); $('chat').scrollTop=$('chat').scrollHeight; return d;
+}
+function logEvt(kind,name,payload){
+  const d=document.createElement('div'); d.className='evt '+(kind||'');
+  const b=document.createElement('b'); b.textContent=new Date().toLocaleTimeString('en-IN')+'  '+name; d.appendChild(b);
+  if(payload){ const p=document.createElement('pre'); p.textContent=JSON.stringify(payload); d.appendChild(p); }
+  $('log').prepend(d);
+}
+function bump(k){ kpiLive[tenantKey()][k]++; renderKpi(k); }
+function renderKpi(changed){
+  const k=kpiLive[tenantKey()]; const map={calls:'kCalls',leads:'kLeads',visits:'kVisits',follow:'kFollow',xfer:'kXfer',wa:'kWa'};
+  Object.entries(map).forEach(([key,id])=>{ $(id).textContent=k[key]; $(id).classList.toggle('bump',key===changed); });
+}
+function joinList(arr,l){ if(arr.length<2) return arr.join(''); const and={en:' and ',hi:' और ',gu:' અને '}[l]; return arr.slice(0,-1).join(', ')+and+arr[arr.length-1]; }
+function fmtPrice(p,type,l){
+  if(type==='rent') return '₹'+p.toLocaleString('en-IN')+{en:' per month',hi:' प्रति माह',gu:' પ્રતિ મહિને'}[l];
+  if(p>=1e7) return '₹'+(+(p/1e7).toFixed(2))+{en:' crore',hi:' करोड़',gu:' કરોડ'}[l];
+  return '₹'+(+(p/1e5).toFixed(1))+{en:' lakh',hi:' लाख',gu:' લાખ'}[l];
+}
+function fmtPoss(x,l){ return x.poss==='ready'?{en:'ready to move',hi:'रेडी-टू-मूव',gu:'રેડી-ટુ-મૂવ'}[l]:{en:'possession '+x.poss,hi:'पज़ेशन '+x.poss,gu:'પઝેશન '+x.poss}[l]; }
+function locName(x,l){ return LOC[x.loc][l]+', '+CITY[LOC[x.loc].city][l]; }
+function fmtWhen(d,l){ return d.toLocaleDateString(LOCALE[l],{weekday:'long',day:'numeric',month:'long'})+', '+d.toLocaleTimeString(LOCALE[l],{hour:'numeric',minute:'2-digit'}); }
+function mapsUrl(x){ return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(LOC[x.loc].en+', '+CITY[LOC[x.loc].city].en+', Gujarat'); }
+function leadFirst(l){ const n=S.lead.name; if(!n) return ''; return typeof n==='object'?n[l]:n; }
+
+// ---------- text matching ----------
+function norm(raw){ return raw.replace(/[\u0966-\u096F]/g,d=>String(d.charCodeAt(0)-0x966)).replace(/[\u0AE6-\u0AEF]/g,d=>String(d.charCodeAt(0)-0xAE6)).toLowerCase().replace(/[।?!,]/g,' '); }
+function tokens(t){ return t.match(/[\p{L}\p{M}\d']+/gu)||[]; }
+function has(t,list){ const tk=tokens(t); return list.some(w=>{ if(/\s/.test(w)) return t.includes(w); const min=/^[a-z0-9']+$/.test(w)?5:3; return tk.some(x=>x===w||(w.length>=min&&x.startsWith(w))); }); }
+const HI_ROMAN=['hai','hain','kya','kaise','mujhe','mera','meri','aap','aapka','nahi','nahin','karo','kar','karna','batao','bataiye','chahiye','kab','kahan','kitna','kitne','mein','hum','abhi','kal','subah','shaam','baje','baat','wala','wali','dikhao','bhejo','bhej','dena','dijiye','lena','kiraye','kharidna','ghar','dekhna','dekhne','theek','achha','acha','haan','ji','ka','ki','ke','se','ko','pe','par','tak'];
+const GU_ROMAN=['che','chhe','joie','joiye','joiey','mane','maru','maare','mare','tame','tamaru','kem','saru','nathi','haa','kyare','ketla','ketlu','bhade','levu','kharidvu','jovu','batavo','moklo','kaale','savare','sanje','vage','vagye','ma','nu','ni','no'];
+function detectScript(raw){
+  if(/[\u0A80-\u0AFF]/.test(raw)) return 'gu';
+  if(/[\u0900-\u097F]/.test(raw)) return 'hi';
+  const w=tokens(raw.toLowerCase()).filter(x=>/^[a-z']+$/.test(x)); if(!w.length) return 'en';
+  const g=w.filter(x=>GU_ROMAN.includes(x)).length, h=w.filter(x=>HI_ROMAN.includes(x)).length;
+  if(g>=2 && g>=h) return 'gu-roman';
+  if(h>=2) return 'hinglish';
+  return 'en';
+}
+const TAG={en:'English',hi:'हिन्दी',gu:'ગુજરાતી','gu-roman':'Gujarati (romanised)',hinglish:'Hinglish'};
+
+// ---------- slot extraction ----------
+const NUMW={one:1,ek:1,'एक':1,'એક':1,two:2,do:2,'दो':2,'બે':2,be:2,three:3,teen:3,tin:3,'तीन':3,'ત્રણ':3,tran:3,four:4,char:4,chaar:4,'चार':4,'ચાર':4};
+const BHK_RE=/(\d|one|two|three|four|ek|do|teen|tin|char|chaar|एक|दो|तीन|चार|એક|બે|ત્રણ|ચાર|be|tran)\s*-?\s*(bhk|b\s?h\s?k|बीएचके|બીએચકે|bedroom|बेडरूम|બેડરૂમ)/;
+const BUD_RE=/(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|laakh|लाख|લાખ|crores?|cr\b|karod|karor|करोड़|करोड|કરોડ|k\b|thousand|hazaa?r|हज़ार|हज़ार|हजार|હજાર)/g;
+function unitMul(u){ if(/^(lakh|lac|laakh|लाख|લાખ)/.test(u)) return 1e5; if(/^(crore|cr|karo|करोड|કરોડ)/.test(u)) return 1e7; return 1e3; }
+function extract(raw){
+  const t=norm(raw), L=S.lead, ch=[];
+  const set=(k,v)=>{ if(v!=null && L[k]!==v){ L[k]=v; ch.push(k); } };
+  // intent
+  if(has(t,['rent','rental','lease','kiraye','kiraya','kirae','किराय','किराए','भाड़े','भाड़','ભાડ','bhade','bhadu'])) set('intent','rent');
+  else if(has(t,['buy','purchase','kharid','khareed','kharidna','खरीद','ख़रीद','ખરીદ','kharidvu','invest'])) set('intent','buy');
+  // locality / city
+  for(const [k,v] of Object.entries(LOC)){ if(v.al.some(a=>t.includes(a))){ set('loc',k); set('city',v.city); break; } }
+  for(const [k,v] of Object.entries(CITY)){ if(v.al.some(a=>t.includes(a))){ if(L.city!==k){ set('city',k); if(L.loc && LOC[L.loc].city!==k){ L.loc=null; } } break; } }
+  // BHK
+  const b=t.match(BHK_RE); if(b){ const n=/\d/.test(b[1])?+b[1]:NUMW[b[1]]; if(n) set('bhk',n); }
+  // budget
+  let best=null; for(const m of t.matchAll(BUD_RE)){ const v=parseFloat(m[1])*unitMul(m[2]); if(!best||v>best) best=v; }
+  if(!best){ const r=t.match(/(?:₹|rs\.?|rupees?)\s*([\d,]{4,})/)||t.match(/\b(\d{2,3},\d{3}|\d{5,8})\b/); if(r) best=+r[1].replace(/,/g,''); }
+  if(!best && S.lastAsked==='budget' && !/(am|pm|baje|बजे|વાગ્યે|વાગે)/.test(t)){ const m=t.replace(BHK_RE,' ').match(/(\d+(?:\.\d+)?)/); if(m){ const n=parseFloat(m[1]); const rent=(L.intent==='rent'); best = rent ? (n<1000?n*1e3:n) : (n<10?n*1e7:n*1e5); } }
+  if(best) set('budget',Math.round(best));
+  // possession
+  if(has(t,['under construction','under-construction','new launch','upcoming','निर्माण','अंडर','અંડર','બાંધકામ','construction'])) set('poss','uc');
+  else if(has(t,['ready','turant','तैयार','रेडी','રેડી','તૈયાર','immediate','move in'])) set('poss','ready');
+  else if(S.lastAsked==='poss' && has(t,['any','koi bhi','कोई भी','કોઈ પણ','chalega','चलेगा','ચાલશે','dono','both','doesn'])) set('poss','any');
+  // name
+  const n=raw.match(/(?:my name is|mera naam|maru naam|this is)\s+([A-Za-z]+)/i)||raw.match(/मेरा नाम\s+([^\s,।]+)/)||raw.match(/માર[ુું] નામ\s+([^\s,.]+)/);
+  if(n){ let v=n[1]; if(/^[a-z]/i.test(v)) v=v[0].toUpperCase()+v.slice(1).toLowerCase(); if(!['hai','is','che'].includes(v.toLowerCase())) set('name',v); }
+  if(ch.length) logEvt('','nlu.slots',Object.fromEntries(ch.map(k=>[k,L[k]])));
+  return ch;
+}
+function pickListing(t){
+  const list=S.matches.length?S.matches:[];
+  const ord=[['first','pehla','pehli','pahla','पहला','पहली','પહેલું','પહેલી','pehlu','1st','option 1','number 1'],['second','doosra','dusra','doosri','दूसरा','दूसरी','બીજું','બીજી','bijo','biju','2nd','option 2','number 2'],['third','teesra','tisra','तीसरा','तीसरी','ત્રીજું','ત્રીજી','3rd','option 3','number 3']];
+  for(let i=0;i<3;i++){ if(list[i] && has(t,ord[i])) return list[i]; }
+  const byName=pool().find(x=>t.includes(x.name.toLowerCase())||t.includes(x.id.toLowerCase())); return byName||null;
+}
+// ---------- time parsing ----------
+const WD=[['sunday','ravivar','रविवार','રવિવાર','ravivare'],['monday','somvar','सोमवार','સોમવાર'],['tuesday','mangalvar','मंगलवार','મંગળવાર'],['wednesday','budhvar','बुधवार','બુધવાર'],['thursday','guruvar','गुरुवार','ગુરુવાર'],['friday','shukravar','शुक्रवार','શુક્રવાર'],['saturday','shanivar','शनिवार','શનિવાર','weekend']];
+function parseWhen(raw){
+  const s=norm(raw).replace(BHK_RE,' ').replace(BUD_RE,' ');
+  const now=new Date(); let dayOff=null, wd=null;
+  if(has(s,['day after tomorrow','parso','परसों','પરમદિવસે','પરમ દિવસે'])) dayOff=2;
+  else if(has(s,['tomorrow','kal','कल','કાલે','kaale','kale'])) dayOff=1;
+  else if(has(s,['today','aaj','आज','આજે','aaje','tonight'])) dayOff=0;
+  else WD.forEach((a,i)=>{ if(wd==null && has(s,a)) wd=i; });
+  let part=null;
+  if(has(s,['morning','subah','सुबह','સવારે','savare'])) part='am';
+  else if(has(s,['afternoon','dopahar','दोपहर','બપોરે','bapore','evening','shaam','sham','शाम','સાંજે','sanje','night','raat','रात','રાત્રે','tonight'])) part='pm';
+  let h=null,min=0,ap=null;
+  const ms=[...s.matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?|baje|बजे|વાગ્યે|વાગે|vage|vagye|o'?clock)?/g)];
+  const m=ms.find(x=>x[3])||((part||dayOff!=null||wd!=null)?ms[0]:null);
+  if(m){ h=+m[1]; min=m[2]?+m[2]:0; if(m[3]&&/^a/.test(m[3])) ap='am'; else if(m[3]&&/^p/.test(m[3])) ap='pm'; if(h>23) h=null; }
+  if(h==null && dayOff==null && wd==null && !part) return null;
+  if(h==null){ h=part==='pm'?17:11; }
+  else { const p=ap||part; if(p==='pm'&&h<12) h+=12; else if(p==='am'&&h===12) h=0; else if(!p && h>=1 && h<=7) h+=12; }
+  const d=new Date(now); d.setSeconds(0,0); d.setHours(h,min);
+  if(dayOff!=null) d.setDate(now.getDate()+dayOff);
+  else if(wd!=null){ let add=(wd-now.getDay()+7)%7; if(add===0 && d<=now) add=7; d.setDate(now.getDate()+add); }
+  else if(d<=now) d.setDate(d.getDate()+1);
+  return d;
+}
+
+// ---------- listing search ----------
+function search(){
+  const L=S.lead; const P=pool();
+  const base=x=>(!L.intent||x.type===L.intent)&&(!L.city||LOC[x.loc].city===L.city);
+  const steps=[
+    x=>base(x)&&(!L.loc||x.loc===L.loc)&&(!L.bhk||x.bhk===L.bhk)&&(!L.budget||x.price<=L.budget*1.05)&&(L.poss!=='ready'||x.poss==='ready'),
+    x=>base(x)&&(!L.bhk||x.bhk===L.bhk)&&(!L.budget||x.price<=L.budget*1.05)&&(L.poss!=='ready'||x.poss==='ready'),
+    x=>base(x)&&(!L.bhk||x.bhk===L.bhk)&&(!L.budget||x.price<=L.budget*1.05),
+    x=>base(x)&&(!L.bhk||Math.abs(x.bhk-L.bhk)<=1)&&(!L.budget||x.price<=L.budget*1.25),
+    x=>base(x)
+  ];
+  let res=[], step=0;
+  for(;step<steps.length;step++){ res=P.filter(steps[step]); if(res.length) break; }
+  const sc=x=>(L.loc&&x.loc===L.loc?4:0)+(L.bhk&&x.bhk===L.bhk?2:0)+(x.poss==='ready'?0.5:0)-(L.budget?Math.abs(L.budget-x.price)/L.budget:0);
+  res.sort((a,b)=>sc(b)-sc(a));
+  S.matches=res.slice(0,3); S.exact=step===0; S.searched=true; S.focus=S.matches[0]||null;
+  logEvt('','listings.search',{tenant:tenant(),query:{intent:L.intent,city:L.city&&CITY[L.city].en,locality:L.loc&&LOC[L.loc].en,bhk:L.bhk,budget:L.budget,possession:L.poss},results:S.matches.map(x=>x.id),relaxed:step>0});
+  if(!S.counted){ S.counted=true; bump('leads'); }
+  renderListings(); renderLead();
+  return S.matches;
+}
+
+// ---------- reply templates ----------
+const T={
+  greetIn:{en:(a,tn)=>`Namaste! Thank you for calling ${tn}. I'm ${a}, your AI property assistant. Are you looking to buy or rent, and in which city?`,
+    hi:(a,tn)=>`नमस्ते! ${tn} में कॉल करने के लिए धन्यवाद। मैं ${a} हूँ, आपकी AI प्रॉपर्टी असिस्टेंट। आप घर खरीदना चाहते हैं या किराये पर लेना, और किस शहर में?`,
+    gu:(a,tn)=>`નમસ્તે! ${tn}માં ફોન કરવા બદલ આભાર. હું ${a} છું, તમારી AI પ્રોપર્ટી આસિસ્ટન્ટ. તમે ઘર ખરીદવા માંગો છો કે ભાડે લેવા, અને કયા શહેરમાં?`},
+  greetOut:{en:(a,tn,n)=>`Hello, am I speaking with ${n}? This is ${a} calling from ${tn}. You enquired yesterday about a 2 BHK in Vesu, Surat. Is this a good time to talk for two minutes?`,
+    hi:(a,tn,n)=>`नमस्ते, क्या मेरी बात ${n} जी से हो रही है? मैं ${tn} से ${a} बोल रही हूँ। आपने कल सूरत के वेसु में 2 BHK के बारे में पूछताछ की थी। क्या अभी दो मिनट बात कर सकते हैं?`,
+    gu:(a,tn,n)=>`નમસ્તે, શું હું ${n}ભાઈ સાથે વાત કરી રહી છું? હું ${tn}માંથી ${a} બોલું છું. તમે ગઈકાલે સુરતના વેસુમાં 2 BHK વિશે પૂછપરછ કરી હતી. શું અત્યારે બે મિનિટ વાત કરી શકીએ?`},
+  intent:{en:()=>"Are you looking to buy or to rent?",hi:()=>"आप खरीदना चाहते हैं या किराये पर लेना?",gu:()=>"તમે ખરીદવા માંગો છો કે ભાડે લેવા?"},
+  city:{en:()=>"Which city or area are you looking in? We have options in Ahmedabad, Surat, Gandhinagar and Vadodara.",hi:()=>"आप किस शहर या एरिया में देख रहे हैं? हमारे पास अहमदाबाद, सूरत, गांधीनगर और वडोदरा में विकल्प हैं।",gu:()=>"તમે કયા શહેર કે વિસ્તારમાં જોઈ રહ્યા છો? અમારી પાસે અમદાવાદ, સુરત, ગાંધીનગર અને વડોદરામાં વિકલ્પો છે."},
+  bhk:{en:()=>"How many bedrooms do you need: 1, 2 or 3 BHK?",hi:()=>"आपको कितने BHK चाहिए: 1, 2 या 3?",gu:()=>"તમારે કેટલા BHK જોઈએ છે: 1, 2 કે 3?"},
+  budget:{en:r=>r?"And what monthly rent are you comfortable with?":"And roughly what's your budget, in lakh or crore?",hi:r=>r?"और महीने का किराया कितना तक ठीक रहेगा?":"और आपका बजट लगभग कितना है, लाख या करोड़ में?",gu:r=>r?"અને મહિનાનું ભાડું કેટલા સુધી ફાવશે?":"અને તમારું બજેટ આશરે કેટલું છે, લાખ કે કરોડમાં?"},
+  poss:{en:()=>"Do you need ready-to-move, or is under-construction fine too?",hi:()=>"आपको रेडी-टू-मूव चाहिए या अंडर-कंस्ट्रक्शन भी चलेगा?",gu:()=>"તમને રેડી-ટુ-મૂવ જોઈએ છે કે અંડર-કન્સ્ટ્રક્શન પણ ચાલશે?"},
+  noted:{en:'Noted: ',hi:'नोट कर लिया: ',gu:'નોંધી લીધું: '},
+  thanksName:{en:n=>`Thanks, ${n}. `,hi:n=>`धन्यवाद, ${n} जी। `,gu:n=>`આભાર, ${n}. `},
+  reco:{en:(n,x,y,exact)=>`${exact?`I found ${n} matching ${n>1?'properties':'property'} in our listings.`:`Nothing matches exactly, but here ${n>1?'are the closest options':'is the closest option'}.`} The best fit is ${x.name} in ${locName(x,'en')}: a ${x.bhk} BHK, ${x.area} square feet, ${fmtPrice(x.price,x.type,'en')}, ${fmtPoss(x,'en')}.${y?` There's also ${y.name} at ${fmtPrice(y.price,y.type,'en')}.`:''} Would you like to book a site visit, or shall I send the details on WhatsApp?`,
+    hi:(n,x,y,exact)=>`${exact?`हमारी लिस्टिंग में ${n} प्रॉपर्टी ${n>1?'मिलीं':'मिली'}।`:`बिल्कुल वैसी प्रॉपर्टी नहीं मिली, पर सबसे करीबी विकल्प ये हैं।`} सबसे अच्छा विकल्प है ${LOC[x.loc].hi}, ${CITY[LOC[x.loc].city].hi} में ${x.name}: ${x.bhk} BHK, ${x.area} वर्ग फुट, ${fmtPrice(x.price,x.type,'hi')}, ${fmtPoss(x,'hi')}।${y?` इसके अलावा ${y.name} भी है, ${fmtPrice(y.price,y.type,'hi')} में।`:''} क्या मैं साइट विज़िट बुक कर दूँ, या डिटेल्स WhatsApp पर भेज दूँ?`,
+    gu:(n,x,y,exact)=>`${exact?`અમારી લિસ્ટિંગમાં ${n} પ્રોપર્ટી મળી.`:`બરાબર એવી પ્રોપર્ટી નથી મળી, પણ સૌથી નજીકના વિકલ્પો આ રહ્યા.`} સૌથી યોગ્ય વિકલ્પ છે ${CITY[LOC[x.loc].city].gu}ના ${LOC[x.loc].gu}માં ${x.name}: ${x.bhk} BHK, ${x.area} ચોરસ ફૂટ, ${fmtPrice(x.price,x.type,'gu')}, ${fmtPoss(x,'gu')}.${y?` આ ઉપરાંત ${y.name} પણ છે, ${fmtPrice(y.price,y.type,'gu')}માં.`:''} શું હું સાઇટ વિઝિટ બુક કરી દઉં, કે વિગતો WhatsApp પર મોકલી દઉં?`},
+  none:{en:()=>"I couldn't find anything for that in our listings. Would you like to try another area or a different budget?",hi:()=>"हमारी लिस्टिंग में इसके लिए कुछ नहीं मिला। क्या कोई और एरिया या बजट देखें?",gu:()=>"અમારી લિસ્ટિંગમાં આ માટે કંઈ મળ્યું નથી. કોઈ બીજો વિસ્તાર કે બજેટ જોઈએ?"},
+  askVisit:{en:x=>`Sure. When would you like to visit ${x.name}? For example, tomorrow at 11 am or Saturday at 4 pm.`,hi:x=>`ज़रूर। आप ${x.name} देखने कब आना चाहेंगे? जैसे कल सुबह 11 बजे या शनिवार शाम 4 बजे।`,gu:x=>`ચોક્કસ. તમે ${x.name} જોવા ક્યારે આવવા માંગો છો? જેમ કે કાલે સવારે 11 વાગ્યે કે શનિવારે સાંજે 4 વાગ્યે.`},
+  visitBooked:{en:(x,w)=>`Done. Your site visit to ${x.name} is booked for ${w}. Our sales executive will meet you there. Shall I send the location on WhatsApp?`,hi:(x,w)=>`हो गया। ${x.name} की साइट विज़िट ${w} के लिए बुक हो गई है। हमारे सेल्स एग्ज़ीक्यूटिव आपसे वहीं मिलेंगे। क्या मैं लोकेशन WhatsApp पर भेज दूँ?`,gu:(x,w)=>`થઈ ગયું. ${x.name}ની સાઇટ વિઝિટ ${w} માટે બુક થઈ ગઈ છે. અમારા સેલ્સ એક્ઝિક્યુટિવ તમને ત્યાં જ મળશે. શું હું લોકેશન WhatsApp પર મોકલી દઉં?`},
+  visitNeedReq:{en:"Sure, I'll book a visit. First let me find the right property for you. ",hi:"ज़रूर, विज़िट बुक कर दूँगी। पहले आपके लिए सही प्रॉपर्टी ढूँढ लेते हैं। ",gu:"ચોક્કસ, વિઝિટ બુક કરી દઈશ. પહેલાં તમારા માટે યોગ્ય પ્રોપર્ટી શોધી લઈએ. "},
+  waSent:{en:x=>`I've sent the details, photos and Google Maps location for ${x.name} to your WhatsApp. Anything else I can help with? I can also schedule a follow-up call.`,hi:x=>`मैंने ${x.name} की डिटेल्स, फ़ोटो और Google Maps लोकेशन आपके WhatsApp पर भेज दी है। और कुछ मदद करूँ? मैं फ़ॉलो-अप कॉल भी शेड्यूल कर सकती हूँ।`,gu:x=>`મેં ${x.name}ની વિગતો, ફોટા અને Google Maps લોકેશન તમારા WhatsApp પર મોકલી દીધા છે. બીજી કોઈ મદદ કરું? હું ફોલો-અપ કૉલ પણ શેડ્યૂલ કરી શકું છું.`},
+  askFollow:{en:()=>"Sure, when should we call you back?",hi:()=>"ज़रूर, हम आपको कब वापस कॉल करें?",gu:()=>"ચોક્કસ, અમે તમને ક્યારે પાછો ફોન કરીએ?"},
+  followBooked:{en:w=>`Done, I've scheduled a follow-up call for ${w}. You'll get a reminder on WhatsApp.`,hi:w=>`हो गया, ${w} के लिए फ़ॉलो-अप कॉल शेड्यूल कर दी है। आपको WhatsApp पर रिमाइंडर मिलेगा।`,gu:w=>`થઈ ગયું, ${w} માટે ફોલો-અપ કૉલ શેડ્યૂલ કરી દીધો છે. તમને WhatsApp પર રિમાઇન્ડર મળશે.`},
+  talkThen:{en:" Thank you, talk to you then!",hi:" धन्यवाद, तब बात करते हैं!",gu:" આભાર, ત્યારે વાત કરીએ!"},
+  anything:{en:" Anything else I can help with?",hi:" और कोई मदद करूँ?",gu:" બીજી કોઈ મદદ કરું?"},
+  transfer:{en:r=>`Sure, I'm connecting you to ${r} from our sales team now, and I'll pass on your requirement so you don't have to repeat it. Please stay on the line.`,hi:r=>`ज़रूर, मैं आपको अभी हमारी सेल्स टीम के ${r} से जोड़ रही हूँ, और आपकी ज़रूरत उन्हें बता दूँगी ताकि आपको दोबारा न बताना पड़े। कृपया लाइन पर बने रहें।`,gu:r=>`ચોક્કસ, હું તમને અત્યારે અમારી સેલ્સ ટીમના ${r} સાથે જોડું છું, અને તમારી જરૂરિયાત તેમને જણાવી દઈશ જેથી તમારે ફરી કહેવું ન પડે. કૃપા કરીને લાઇન પર રહો.`},
+  ai:{en:(a,tn)=>`I'm ${a}, an AI assistant for ${tn}. I can answer your questions and book visits, and I can connect you to a human sales rep anytime.`,hi:(a,tn)=>`मैं ${a} हूँ, ${tn} की AI असिस्टेंट। मैं आपके सवालों के जवाब दे सकती हूँ और साइट विज़िट बुक कर सकती हूँ, और जब चाहें आपको सेल्स टीम से जोड़ सकती हूँ।`,gu:(a,tn)=>`હું ${a} છું, ${tn}ની AI આસિસ્ટન્ટ. હું તમારા પ્રશ્નોના જવાબ આપી શકું અને સાઇટ વિઝિટ બુક કરી શકું, અને તમે ઇચ્છો ત્યારે સેલ્સ ટીમ સાથે જોડી શકું.`},
+  price:{en:x=>x.type==='rent'?`${x.name} is available at ${fmtPrice(x.price,'rent','en')}. The deposit is usually two months' rent.`:`${x.name} is priced at ${fmtPrice(x.price,'buy','en')}. The final price can be discussed with our sales team.`,
+    hi:x=>x.type==='rent'?`${x.name} का किराया ${fmtPrice(x.price,'rent','hi')} है। डिपॉज़िट आमतौर पर दो महीने का किराया होता है।`:`${x.name} की कीमत ${fmtPrice(x.price,'buy','hi')} है। फ़ाइनल कीमत पर हमारी सेल्स टीम से बात हो सकती है।`,
+    gu:x=>x.type==='rent'?`${x.name}નું ભાડું ${fmtPrice(x.price,'rent','gu')} છે. ડિપોઝિટ સામાન્ય રીતે બે મહિનાનું ભાડું હોય છે.`:`${x.name}ની કિંમત ${fmtPrice(x.price,'buy','gu')} છે. ફાઇનલ કિંમત અંગે અમારી સેલ્સ ટીમ સાથે વાત થઈ શકે છે.`},
+  amen:{en:x=>`${x.name} has ${joinList(x.amen.map(a=>AMEN[a].en),'en')}. Would you like to see it in person?`,hi:x=>`${x.name} में ${joinList(x.amen.map(a=>AMEN[a].hi),'hi')} की सुविधा है। क्या आप इसे देखना चाहेंगे?`,gu:x=>`${x.name}માં ${joinList(x.amen.map(a=>AMEN[a].gu),'gu')}ની સુવિધા છે. શું તમે તેને જોવા માંગો છો?`},
+  size:{en:x=>`It's a ${x.bhk} BHK of ${x.area} square feet.`,hi:x=>`यह ${x.bhk} BHK है, ${x.area} वर्ग फुट का।`,gu:x=>`આ ${x.bhk} BHK છે, ${x.area} ચોરસ ફૂટનું.`},
+  rera:{en:()=>"Yes, it's RERA registered. I can send the registration details on WhatsApp.",hi:()=>"जी हाँ, यह RERA रजिस्टर्ड है। मैं रजिस्ट्रेशन डिटेल्स WhatsApp पर भेज सकती हूँ।",gu:()=>"હા, આ RERA રજિસ્ટર્ડ છે. હું રજિસ્ટ્રેશન વિગતો WhatsApp પર મોકલી શકું છું."},
+  loan:{en:()=>"Yes, home loans are available from major banks, and our team can help you with the paperwork.",hi:()=>"जी हाँ, बड़े बैंकों से होम लोन मिल जाता है, और हमारी टीम कागज़ी काम में मदद करेगी।",gu:()=>"હા, મોટી બેંકોમાંથી હોમ લોન મળી જાય છે, અને અમારી ટીમ કાગળની કાર્યવાહીમાં મદદ કરશે."},
+  where:{en:x=>`${x.name} is in ${locName(x,'en')}. Shall I send the Google Maps location on WhatsApp?`,hi:x=>`${x.name} ${CITY[LOC[x.loc].city].hi} के ${LOC[x.loc].hi} में है। क्या मैं Google Maps लोकेशन WhatsApp पर भेज दूँ?`,gu:x=>`${x.name} ${CITY[LOC[x.loc].city].gu}ના ${LOC[x.loc].gu}માં છે. શું હું Google Maps લોકેશન WhatsApp પર મોકલી દઉં?`},
+  noFocus:{en:()=>"Tell me what you're looking for first, the city, BHK and budget, and I'll check the listings.",hi:()=>"पहले बताइए आप क्या ढूँढ रहे हैं, शहर, BHK और बजट, फिर मैं लिस्टिंग देखती हूँ।",gu:()=>"પહેલાં કહો કે તમે શું શોધી રહ્યા છો, શહેર, BHK અને બજેટ, પછી હું લિસ્ટિંગ જોઉં."},
+  recoNo:{en:()=>"No problem. Would you like to try a different area or budget?",hi:()=>"कोई बात नहीं। क्या कोई और एरिया या बजट देखें?",gu:()=>"કોઈ વાંધો નહીં. કોઈ બીજો વિસ્તાર કે બજેટ જોઈએ?"},
+  okElse:{en:()=>"Sure. Anything else I can help with?",hi:()=>"ठीक है। और कोई मदद करूँ?",gu:()=>"બરાબર. બીજી કોઈ મદદ કરું?"},
+  bye:{en:n=>`Thank you for your time${n?', '+n:''}. Have a great day!`,hi:n=>`आपका समय देने के लिए धन्यवाद${n?', '+n+' जी':''}। आपका दिन शुभ हो!`,gu:n=>`તમારો સમય આપવા બદલ આભાર${n?', '+n:''}. તમારો દિવસ શુભ રહે!`},
+  outBusy:{en:()=>"No problem. When would be a better time to call you back?",hi:()=>"कोई बात नहीं। आपको किस समय वापस कॉल करना ठीक रहेगा?",gu:()=>"કોઈ વાંધો નહીં. તમને કયા સમયે પાછો ફોન કરવો ફાવશે?"},
+  outYes:{en:"Great, thank you. ",hi:"बहुत बढ़िया, धन्यवाद। ",gu:"સરસ, આભાર. "},
+  switched:{en:"Sure, let's continue in English. ",hi:"ज़रूर, अब हम हिन्दी में बात करते हैं। ",gu:"ચોક્કસ, હવે આપણે ગુજરાતીમાં વાત કરીએ. "},
+  help:{en:()=>"How else can I help? I can search listings, book a site visit, send details on WhatsApp or connect you to our sales team.",hi:()=>"और क्या मदद करूँ? मैं लिस्टिंग देख सकती हूँ, साइट विज़िट बुक कर सकती हूँ, WhatsApp पर डिटेल्स भेज सकती हूँ या सेल्स टीम से जोड़ सकती हूँ।",gu:()=>"બીજી શું મદદ કરું? હું લિસ્ટિંગ જોઈ શકું, સાઇટ વિઝિટ બુક કરી શકું, WhatsApp પર વિગતો મોકલી શકું કે સેલ્સ ટીમ સાથે જોડી શકું."},
+  unknown:{en:()=>"Sorry, I didn't quite get that. You can tell me what you're looking for, like '2 BHK in Bopal under 70 lakh', or ask for a site visit, WhatsApp details or a sales rep.",hi:()=>"माफ़ कीजिए, मैं ठीक से समझ नहीं पाई। आप बताइए कि आप क्या ढूँढ रहे हैं, जैसे 'बोपल में 70 लाख तक 2 BHK', या साइट विज़िट, WhatsApp डिटेल्स या सेल्स टीम से बात के लिए कहिए।",gu:()=>"માફ કરશો, હું બરાબર સમજી નહીં. તમે શું શોધી રહ્યા છો તે કહો, જેમ કે 'બોપલમાં 70 લાખ સુધી 2 BHK', અથવા સાઇટ વિઝિટ, WhatsApp વિગતો કે સેલ્સ ટીમ સાથે વાત માટે કહો."}
+};
+function slotText(k,l){
+  const L=S.lead;
+  if(k==='intent') return L.intent==='rent'?{en:'on rent',hi:'किराये पर',gu:'ભાડે'}[l]:{en:'to buy',hi:'खरीदने के लिए',gu:'ખરીદવા માટે'}[l];
+  if(k==='loc'||k==='city') return L.loc?LOC[L.loc][l]+', '+CITY[L.city][l]:CITY[L.city][l];
+  if(k==='bhk') return L.bhk+' BHK';
+  if(k==='budget'){ const p=fmtPrice(L.budget,L.intent==='rent'?'rent':'buy',l); return {en:'up to '+p,hi:p+' तक',gu:p+' સુધી'}[l]; }
+  if(k==='poss') return {ready:{en:'ready to move',hi:'रेडी-टू-मूव',gu:'રેડી-ટુ-મૂવ'},uc:{en:'under-construction is fine',hi:'अंडर-कंस्ट्रक्शन भी चलेगा',gu:'અંડર-કન્સ્ટ્રક્શન પણ ચાલશે'},any:{en:'any possession',hi:'कोई भी पज़ेशन',gu:'કોઈ પણ પઝેશન'}}[L.poss][l];
+  return '';
+}
+function notedLine(ch,l){
+  const keys=[]; ch.forEach(k=>{ const kk=(k==='city')?'loc':k; if(kk!=='name' && !keys.includes(kk)) keys.push(kk); });
+  if(!keys.length) return '';
+  return T.noted[l]+keys.map(k=>slotText(k,l)).join(', ')+{en:'. ',hi:'। ',gu:'. '}[l];
+}
+function nextQuestion(l){
+  const L=S.lead;
+  const q=k=>{ S.lastAsked=k; if(k==='poss') S.askedPoss=true; return k==='budget'?T.budget[l](L.intent==='rent'):T[k][l](); };
+  if(!L.intent) return q('intent');
+  if(!L.city) return q('city');
+  if(!L.bhk) return q('bhk');
+  if(!L.budget) return q('budget');
+  if(L.intent==='buy' && !L.poss && !S.askedPoss) return q('poss');
+  S.lastAsked=null; return null;
+}
+function recommend(l){
+  const m=search();
+  if(!m.length){ S.awaiting=null; return T.none[l](); }
+  S.awaiting='after_reco';
+  return T.reco[l](m.length,m[0],m[1],S.exact);
+}
+
+// ---------- actions ----------
+function bookVisit(x,d){
+  S.visit={id:x.id,name:x.name,when:d}; S.focus=x;
+  logEvt('cal','calendar.site_visit.created',{listing:x.id,when:d.toISOString(),assigned_to:'Sales executive (sample)'}); bump('visits'); renderLead(); renderListings();
+}
+function bookFollow(d){
+  S.follow={when:d}; logEvt('cal','crm.followup.scheduled',{when:d.toISOString(),channel:'outbound call'}); bump('follow'); renderLead();
+}
+function sendWA(x,l){
+  S.wa.push(x.id); logEvt('wa','whatsapp.template.sent',{template:'property_card',to:S.lead.phone,listing:x.id,maps:mapsUrl(x)}); bump('wa'); renderLead();
+  return ()=>renderWA(x,l);
+}
+function doTransfer(){
+  S.transfer={rep:REP+' (sales rep, sample)'}; logEvt('xfer','telephony.warm_transfer',{to:S.transfer.rep,whisper_summary:summaryText().slice(0,140)+'…'}); bump('xfer'); renderLead();
+}
+function renderWA(x,l){
+  const lab={en:{to:'To',v:'Site visit',r:'Reply 1 to confirm the visit, 2 to talk to sales.'},hi:{to:'To',v:'साइट विज़िट',r:'विज़िट कन्फ़र्म करने के लिए 1, सेल्स से बात के लिए 2 भेजें।'},gu:{to:'To',v:'સાઇટ વિઝિટ',r:'વિઝિટ કન્ફર્મ કરવા 1, સેલ્સ સાથે વાત માટે 2 મોકલો.'}}[l];
+  const d=document.createElement('div'); d.className='wa';
+  const h=document.createElement('div'); h.className='wh'; h.innerHTML='<span>WhatsApp Business · </span><span></span>'; h.children[0].textContent='WhatsApp Business · '+tenant(); h.children[1].textContent=lab.to+': '+S.lead.phone; d.appendChild(h);
+  const b=document.createElement('div'); b.className='wb';
+  let txt='🏠 '+x.name+' ('+x.id+', sample listing)\n'+x.bhk+' BHK · '+x.area+' sq ft · '+fmtPrice(x.price,x.type,l)+'\n'+fmtPoss(x,l)+'\n📍 '+locName(x,l)+'\n';
+  b.appendChild(document.createTextNode(txt));
+  const a=document.createElement('a'); a.href=mapsUrl(x); a.target='_blank'; a.rel='noopener'; a.textContent=mapsUrl(x); b.appendChild(a);
+  let tail=''; if(S.visit && S.visit.id===x.id) tail+='\n📅 '+lab.v+': '+fmtWhen(S.visit.when,l);
+  tail+='\n\n'+lab.r; b.appendChild(document.createTextNode(tail)); d.appendChild(b);
+  const f=document.createElement('div'); f.className='wf'; f.innerHTML='<span>Simulated preview, not sent</span><span>✓✓ '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+'</span>'; d.appendChild(f);
+  $('chat').appendChild(d); $('chat').scrollTop=$('chat').scrollHeight;
+}
+
+// ---------- dialogue engine (rule-based) ----------
+const W={
+  yes:['yes','yeah','yep','sure','ok','okay','haan','han','haa','ha','ji','theek','thik','chalega','please','kar do','kardo','bhej do','haanji','हाँ','हां','जी','ठीक','ज़रूर','जरूर','कर दो','कर दीजिए','भेज दो','હા','ચોક્કસ','બરાબર','કરી દો','મોકલી દો','go ahead','book it','sounds good','fine'],
+  no:['no','nope','nahi','nahin','nathi','na','not now','abhi nahi','नहीं','नही','ना','ના','નથી','નહીં'],
+  busy:['busy','later','baad mein','not a good time','driving','meeting','बाद में','व्यस्त','पछी','પછી','બિઝી','વ્યસ્ત'],
+  aiQ:['are you a real','are you human','are you a robot','are you ai','are you a bot','robot','bot ho','kya aap insaan','क्या आप इंसान','रोबोट','રોબોટ','શું તમે માણસ'],
+  transfer:['human','real person','sales rep','salesperson','sales person','sales team','someone from','manager','executive se','insaan','kisi se baat','agent se baat','इंसान','किसी से बात','सेल्स','मैनेजर','વ્યક્તિ','માણસ','સેલ્સ','મેનેજર','કોઈની સાથે વાત','transfer','connect me'],
+  wa:['whatsapp','whats app','watsapp','व्हाट्सएप','व्हाट्सऐप','वॉट्सऐप','वाट्सएप','વોટ્સએપ','વોટ્સઍપ','send details','send me','share location','send location','brochure','भेज','મોકલ','bhejo','bhej do','moklo'],
+  visit:['visit','site','see it','see the','viewing','dekhne','dekhna','dekh sakte','dekhni','देखने','देखना','विज़िट','विजिट','साइट','જોવા','વિઝિટ','સાઇટ','jova'],
+  follow:['call back','callback','call me','follow up','follow-up','followup','baad mein call','phir se call','phone karna','call karna','कॉल बैक','वापस कॉल','बाद में कॉल','कॉल करना','फ़ोन करना','फोन करना','फॉलो','फ़ॉलो','ફોલો','પાછો ફોન','પછી ફોન','ફોન કરજો','ફોન કરો','કૉલ કરજો','remind'],
+  end:['bye','goodbye',"that's all",'thats all','nothing else','bas itna','dhanyavaad','dhanyavad','shukriya','thank you','thanks','aabhar','avjo','alvida','धन्यवाद','शुक्रिया','अलविदा','बस इतना','આભાર','આવજો','બસ આટલું'],
+  hello:['hello','hi','hey','namaste','namaskar','kem cho','नमस्ते','नमस्कार','નમસ્તે','કેમ છો','good morning','good evening'],
+  show:['show','dikhao','dikhaiye','दिखाओ','दिखाइए','બતાવો','options','search','find'],
+  price:['price','cost','kitne ka','kitne ki','kitna hai','rate','कीमत','दाम','कितने का','कितने की','किराया कितना','કિંમત','કેટલાનું','ભાવ'],
+  amen:['amenit','facilit','parking','gym','pool','lift','suvidha','सुविधा','पार्किंग','સુવિધા','પાર્કિંગ'],
+  rera:['rera','रेरा','રેરા'],
+  loan:['loan','emi','लोन','લોન'],
+  size:['size','sq ft','sqft','square feet','carpet','kitna bada','साइज़','साइज','एरिया','કેટલું મોટું','સાઇઝ'],
+  where:['where','kahan','kaha hai','कहाँ','कहां','ક્યાં','nearby','near ','school','metro']
+};
+function setLang(l,announce){
+  lang=l; if(S){ S.lang=l; S.langs.add(l); }
+  document.querySelectorAll('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  $('langBadge').textContent='Language: '+LANG_LABEL[l]; document.documentElement.lang=LOCALE[l];
+  setChips(); if(listening) restartRec(); logEvt('','language.switch',{lang:l,stt:LOCALE[l]});
+  renderLead();
+}
+function ruleEngine(raw){
+  const t=norm(raw); const post=[];
+  let pre='';
+  // explicit language switch
+  const wantHi=has(t,['hindi','हिन्दी','हिंदी','હિન્દી']), wantGu=has(t,['gujarati','गुजराती','ગુજરાતી']), wantEn=has(t,['english','इंग्लिश','अंग्रेज़ी','अंग्रेजी','ઇંગ્લિશ','અંગ્રેજી']);
+  const target=wantGu?'gu':wantHi?'hi':wantEn?'en':null;
+  if(target && target!==S.lang){ setLang(target); pre=T.switched[target]; }
+  else { const sc=detectScript(raw); const auto=sc==='gu'||sc==='gu-roman'?'gu':(sc==='hi'||sc==='hinglish')?'hi':null; if(auto && auto!==S.lang){ setLang(auto); addMsg('sys','Detected '+TAG[sc]+', replying in '+LANG_LABEL[auto]); } }
+  const l=S.lang;
+  const ch=extract(raw);
+  const sel=pickListing(t); if(sel){ S.focus=sel; renderListings(); }
+  const yes=has(t,W.yes), no=has(t,W.no)&&!yes;
+  const when=parseWhen(raw);
+  let name=''; if(ch.includes('name')) name=T.thanksName[l](S.lead.name);
+  const R=(text,extra)=>Object.assign({lang:l,text:(pre+name+text).trim(),post},extra||{});
+
+  if(S.awaiting==='outbound_ok'){
+    if(no||has(t,W.busy)){ S.awaiting='follow_time'; S.outBusy=true; if(when){ bookFollow(when); return R(T.followBooked[l](fmtWhen(when,l))+T.talkThen[l],{after:'end',reason:'callback'}); } return R(T.outBusy[l]()); }
+    S.awaiting=null;
+    if(yes && !ch.length) return R(T.outYes[l]+(nextQuestion(l)||recommend(l)));
+  }
+  if(has(t,W.aiQ)) return R(T.ai[l](agent(),tenant()));
+  if(has(t,W.transfer)){ doTransfer(); return R(T.transfer[l](REP),{after:'end',reason:'transferred'}); }
+  const wantsWA=has(t,W.wa) || (S.awaiting==='wa_offer' && yes && !has(t,W.visit) && !has(t,W.follow));
+  if(wantsWA){
+    const x=S.focus||S.matches[0];
+    if(!x){ return R(T.noFocus[l]()); }
+    post.push(sendWA(x,l)); S.awaiting=null; return R(T.waSent[l](x));
+  }
+  const wantsFollow=has(t,W.follow) || S.awaiting==='follow_time';
+  const wantsVisit=!wantsFollow && (has(t,W.visit) || S.awaiting==='visit_time' || (S.awaiting==='after_reco' && yes && !ch.length));
+  if(wantsVisit){
+    let x=S.focus||S.matches[0];
+    if(!x){ const lead=notedLine(ch,l); const q=nextQuestion(l); return R(T.visitNeedReq[l]+lead+(q||recommend(l))); }
+    if(when){ bookVisit(x,when); S.awaiting='wa_offer'; return R(T.visitBooked[l](x,fmtWhen(when,l))); }
+    S.awaiting='visit_time'; return R(T.askVisit[l](x));
+  }
+  if(wantsFollow){
+    if(when){ bookFollow(when); const ob=S.outBusy; S.awaiting=null; S.outBusy=false; return R(T.followBooked[l](fmtWhen(when,l))+(ob?T.talkThen[l]:T.anything[l]),ob?{after:'end',reason:'callback'}:{}); }
+    S.awaiting='follow_time'; return R(T.askFollow[l]());
+  }
+  if(S.awaiting==='wa_offer' && no){ S.awaiting=null; return R(T.okElse[l]()); }
+  if(S.awaiting==='after_reco' && no && !ch.length){ S.awaiting=null; return R(T.recoNo[l]()); }
+  // property questions
+  const qk=['price','amen','size','rera','loan','where'].find(k=>has(t,W[k]));
+  if(qk && !ch.some(k=>k!=='name')){
+    if(qk==='loan') return R(T.loan[l]());
+    const x=S.focus||S.matches[0]; if(!x) return R(T.noFocus[l]());
+    if(qk==='amen') S.awaiting='after_reco'; if(qk==='where') S.awaiting='wa_offer';
+    return R(T[qk][l](x));
+  }
+  if(has(t,W.end) && !ch.length){ return R(T.bye[l](leadFirst(l)),{after:'end',reason:'completed'}); }
+  if(ch.some(k=>k!=='name') || has(t,W.show) || (S.lastAsked==='poss' && !S.lead.poss)){
+    if(S.lastAsked==='poss' && !S.lead.poss) S.lead.poss='any';
+    const lead=notedLine(ch,l);
+    if(has(t,W.show) && S.lead.city) return R(lead+recommend(l));
+    const q=nextQuestion(l);
+    return R(lead+(q||recommend(l)));
+  }
+  if(has(t,W.hello)){ const q=nextQuestion(l); return R({en:'Hello! ',hi:'नमस्ते! ',gu:'નમસ્તે! '}[l]+(q||T.help[l]())); }
+  if(pre||name){ const q=nextQuestion(l); return R(q||T.help[l]()); }
+  if(yes){ const q=nextQuestion(l); return R(q||T.help[l]()); }
+  return R(T.unknown[l]());
+}
+
+// ---------- optional LLM ----------
+function llmSys(){
+  const L=S.lead;
+  return `You are ${agent()}, a warm, natural-sounding AI voice agent for ${tenant()}, a real-estate business in Gujarat, India, on a ${S.mode==='out'?'outbound call to a lead who enquired about a 2 BHK in Vesu, Surat':'inbound call'}. Reply in ${({en:'English',hi:'Hindi (Devanagari script)',gu:'Gujarati (Gujarati script)'})[S.lang]} unless the caller clearly switches language. Keep replies to 1-3 short spoken sentences, no lists or emojis. Qualify the buyer (buy/rent, city/locality, BHK, budget, possession), recommend only from these listings: ${JSON.stringify(pool().map(x=>({id:x.id,name:x.name,locality:LOC[x.loc].en,city:CITY[LOC[x.loc].city].en,bhk:x.bhk,type:x.type,price_inr:x.price,sqft:x.area,possession:x.poss,amenities:x.amen})))}. Known lead fields: ${JSON.stringify(L)}. Respond ONLY as JSON: {"lang":"en"|"hi"|"gu","reply":"...","action":"none"|"search"|"book_visit"|"followup"|"whatsapp"|"transfer"|"end","listing_id":"L-xxx or null","when":"ISO 8601 local datetime or null"}`;
+}
+async function llm(raw){
+  extract(raw);
+  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('apiKey').value.trim()},body:JSON.stringify({model:$('model').value||'gpt-4o-mini',temperature:0.5,response_format:{type:'json_object'},messages:[{role:'system',content:llmSys()},...history.slice(-14)]})});
+  if(!r.ok) throw new Error('OpenAI '+r.status);
+  const j=await r.json(); let o; try{ o=JSON.parse(j.choices[0].message.content); }catch(e){ o={reply:j.choices[0].message.content}; }
+  const l=['en','hi','gu'].includes(o.lang)?o.lang:S.lang; if(l!==S.lang) setLang(l);
+  const post=[]; let after=null, reason=null;
+  const x=(o.listing_id&&byId(o.listing_id))||S.focus||S.matches[0];
+  const d=o.when?new Date(o.when):parseWhen(raw);
+  if(o.action==='search') search();
+  else if(o.action==='book_visit' && x && d && !isNaN(d)) bookVisit(x,d);
+  else if(o.action==='followup' && d && !isNaN(d)) bookFollow(d);
+  else if(o.action==='whatsapp' && x) post.push(sendWA(x,l));
+  else if(o.action==='transfer'){ doTransfer(); after='end'; reason='transferred'; }
+  else if(o.action==='end'){ after='end'; reason='completed'; }
+  if(o.listing_id&&byId(o.listing_id)){ S.focus=byId(o.listing_id); renderListings(); }
+  return {lang:l,text:o.reply||'Sorry, could you say that again?',post,after,reason};
+}
+
+// ---------- side panel rendering ----------
+function renderListings(){
+  const box=$('listings'); box.innerHTML='';
+  const P=pool(); const mIds=S?S.matches.map(x=>x.id):[];
+  const ordered=[...S.matches,...P.filter(x=>!mIds.includes(x.id))];
+  $('lstNote').textContent=S&&S.searched?(S.matches.length?`${S.matches.length} match${S.matches.length>1?'es':''} for this caller${S.exact?'':' (closest options)'} · ${P.length} sample listings in ${tenant()}`:`No match · ${P.length} sample listings in ${tenant()}`):`${P.length} sample listings in ${tenant()}'s database. Matches are searched live during the call.`;
+  ordered.forEach(x=>{
+    const d=document.createElement('div'); const i=mIds.indexOf(x.id);
+    d.className='lst'+(i>=0?' match':(S&&S.searched?' dim':''))+(S&&S.focus&&S.focus.id===x.id?' focus':'');
+    d.innerHTML='<div><b></b><span class="rank" style="display:none"></span></div><div class="price"></div><div class="meta"></div><div class="meta" style="text-align:right"></div>';
+    d.querySelector('b').textContent=x.name; if(i>=0){ const r=d.querySelector('.rank'); r.style.display='inline'; r.textContent=i===0?'Top match':'Match '+(i+1); }
+    d.querySelector('.price').textContent=fmtPrice(x.price,x.type,'en');
+    const metas=d.querySelectorAll('.meta'); metas[0].textContent=x.id+' · '+x.bhk+' BHK · '+x.area+' sq ft · '+LOC[x.loc].en+', '+CITY[LOC[x.loc].city].en; metas[1].textContent=(x.type==='rent'?'Rent · ':'Sale · ')+fmtPoss(x,'en');
+    d.onclick=()=>{ S.focus=x; renderListings(); logEvt('','dashboard.listing.focus',{listing:x.id}); };
+    box.appendChild(d);
+  });
+}
+function renderLead(){
+  if(!S) return; const L=S.lead;
+  const rows=[
+    ['Name',L.name?(typeof L.name==='object'?SAMPLE_LEAD.full+' (sample lead)':L.name):null],
+    ['Phone',L.phone],['Source',L.source],['Call',(S.mode==='out'?'Outbound':'Inbound')+' · '+S.callId],['Language',[...S.langs].map(x=>LANG_LABEL[x]).join(', ')],
+    ['Looking to',L.intent?(L.intent==='buy'?'Buy':'Rent'):null],['City / locality',L.city?(L.loc?LOC[L.loc].en+', ':'')+CITY[L.city].en:null],['BHK',L.bhk?L.bhk+' BHK':null],
+    ['Budget',L.budget?fmtPrice(L.budget,L.intent==='rent'?'rent':'buy','en')+(L.intent==='rent'?'':' max'):null],['Possession',L.poss?{ready:'Ready to move',uc:'Under-construction OK',any:'Any'}[L.poss]:null],
+    ['Interested in',S.focus?S.focus.name+' ('+S.focus.id+')':null],['Site visit',S.visit?S.visit.name+' · '+fmtWhen(S.visit.when,'en'):null],['Follow-up call',S.follow?fmtWhen(S.follow.when,'en'):null],
+    ['WhatsApp sent',S.wa.length?S.wa.join(', '):null],['Transferred to',S.transfer?S.transfer.rep:null]
+  ];
+  const tb=$('leadTbl'); tb.innerHTML='';
+  rows.forEach(([k,v])=>{ const tr=document.createElement('tr'); const a=document.createElement('td'); a.textContent=k; const b=document.createElement('td'); b.textContent=v||'–'; if(!v) b.className='empty'; tr.append(a,b); tb.appendChild(tr); });
+}
+function summaryText(){
+  const L=S.lead; const parts=[];
+  const who=L.name?(typeof L.name==='object'?SAMPLE_LEAD.full+' (sample lead)':L.name):'Caller (name not captured)';
+  parts.push(`${S.mode==='out'?'Outbound call to':'Inbound call from'} ${who}, in ${[...S.langs].map(x=>({en:'English',hi:'Hindi',gu:'Gujarati'})[x]).join(' / ')}.`);
+  const req=[]; if(L.intent) req.push(L.intent==='buy'?'wants to buy':'wants to rent'); if(L.bhk) req.push('a '+L.bhk+' BHK'); if(L.city) req.push('in '+(L.loc?LOC[L.loc].en+', ':'')+CITY[L.city].en);
+  if(L.budget) req.push('budget up to '+fmtPrice(L.budget,L.intent==='rent'?'rent':'buy','en')); if(L.poss) req.push({ready:'ready to move',uc:'under-construction OK',any:'any possession'}[L.poss]);
+  if(req.length) parts.push('Requirement: '+req.join(', ')+'.');
+  if(S.matches.length) parts.push('Shown '+S.matches.length+' listing(s): '+S.matches.map(x=>x.name+' ('+x.id+', '+fmtPrice(x.price,x.type,'en')+')').join('; ')+'.');
+  if(S.focus) parts.push('Most interested in '+S.focus.name+'.');
+  return parts.join(' ');
+}
+function endCall(reason){
+  if(!S.active) return; S.active=false;
+  if(listening){ listening=false; try{ rec.stop(); }catch(e){} $('mic').classList.remove('listening'); }
+  clearInterval(timerInt);
+  const dur=Math.round((Date.now()-S.started)/1000); const L=S.lead;
+  const status=S.transfer?'Hot: transferred to sales':S.visit?'Hot: site visit booked':(S.follow||S.wa.length)?'Warm: nurture':(S.searched?'Qualified, no next step yet':'Early stage');
+  const next=S.transfer?`${REP} to continue the conversation; summary already shared.`:S.visit?'Confirm the visit on WhatsApp the evening before; executive to carry the brochure and price sheet.':S.follow?'Call back at the scheduled time.':S.wa.length?'Check if the WhatsApp details were opened; offer a site visit.':'Send a short WhatsApp with 2-3 options.';
+  const box=$('summary'); box.innerHTML='';
+  const p=document.createElement('div'); p.textContent=summaryText(); box.appendChild(p);
+  const ul=document.createElement('ul');
+  [['Outcome',status],['Site visit',S.visit?S.visit.name+', '+fmtWhen(S.visit.when,'en'):'Not booked'],['Follow-up',S.follow?fmtWhen(S.follow.when,'en'):'None'],['WhatsApp',S.wa.length?'Property card + map sent ('+S.wa.join(', ')+')':'Not sent'],['Transfer',S.transfer?S.transfer.rep+', warm transfer with summary':'No'],['Next action',next],['Recording','rec_'+S.callId.toLowerCase()+'.mp3 · '+Math.floor(dur/60)+'m '+(dur%60)+'s (simulated)'],['Transcript',S.transcript.length+' turns saved']].forEach(([k,v])=>{ const li=document.createElement('li'); const b=document.createElement('b'); b.textContent=k+': '; li.append(b,document.createTextNode(v)); ul.appendChild(li); });
+  box.appendChild(ul);
+  logEvt('','call.ended',{reason,duration_s:dur}); logEvt('','recording.saved',{file:'rec_'+S.callId.toLowerCase()+'.mp3',transcript_turns:S.transcript.length}); logEvt('','summary.generated',{status,lead:L});
+  addMsg('sys','Call ended ('+({transferred:'transferred to sales',callback:'callback scheduled',completed:'completed',manual:'ended'}[reason]||'ended')+'). Summary, recording and transcript saved to the dashboard.');
+  $('callState').textContent='Call ended';
+}
+
+// ---------- speech synthesis ----------
+let voices=[], warnedGu=false;
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  voices=speechSynthesis.getVoices();
+  const fill=(sel,pre,pref)=>{ const cur=sel.value; sel.innerHTML=''; voices.filter(v=>v.lang.toLowerCase().startsWith(pre)).sort((a,b)=>(b.lang===pref)-(a.lang===pref)).forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); }); if(!sel.options.length){ const o=document.createElement('option'); o.value=''; o.textContent='Browser default'; sel.appendChild(o);} if(cur) sel.value=cur; };
+  fill($('voiceEn'),'en','en-IN'); fill($('voiceHi'),'hi','hi-IN'); fill($('voiceGu'),'gu','gu-IN');
+}
+let speaking=false, currentReply='';
+function speak(text,l){
+  return new Promise(res=>{
+    if(!('speechSynthesis' in window) || $('speakSel').value!=='1') return res();
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    const sel={en:'voiceEn',hi:'voiceHi',gu:'voiceGu'}[l];
+    const v=voices.find(v=>v.name===$(sel).value);
+    if(v){ u.voice=v; u.lang=v.lang; } else { u.lang=LOCALE[l]; if(l==='gu' && !warnedGu){ warnedGu=true; addMsg('sys','No Gujarati voice in this browser, so Gujarati replies may be silent. Production uses ElevenLabs or Sarvam-style Gujarati voices.'); } }
+    u.rate=1.0; let done=false; const fin=()=>{ if(!done){ done=true; res(); } };
+    u.onend=fin; u.onerror=fin; setTimeout(fin,Math.max(4000,text.length*95));
+    speechSynthesis.speak(u);
+  });
+}
+async function say(text,l,post){
+  addMsg('agent',text,LANG_LABEL[l]); (post||[]).forEach(f=>f&&f());
+  history.push({role:'assistant',content:text}); S.transcript.push({who:agent()+' (AI)',text,at:new Date()});
+  currentReply=text.toLowerCase(); speaking=true; $('callState').textContent='Speaking (talk to interrupt)';
+  await speak(text,l);
+  speaking=false; currentReply='';
+  if(S.active) $('callState').textContent=listening?'Listening':'On call';
+}
+
+// ---------- speech recognition ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false, buffer='', interimTxt='', eot=null;
+function isEcho(text){ if(!currentReply) return false; const w=text.toLowerCase().match(/[\p{L}\p{M}']+/gu)||[]; if(!w.length) return true; return w.filter(x=>currentReply.includes(x)).length/w.length>=0.7; }
+function startRec(){
+  rec=new SR(); rec.lang=LOCALE[S.lang]; rec.interimResults=true; rec.continuous=true;
+  rec.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript; if(isEcho(t)) continue;
+      if(speaking && t.trim().split(/\s+/).length>=2){ speechSynthesis.cancel(); speaking=false; currentReply=''; logEvt('','barge_in',{heard:t.slice(0,50)}); }
+      if(e.results[i].isFinal) buffer=(buffer+' '+t).trim(); else interim+=t;
+    }
+    interimTxt=interim.trim(); $('interim').textContent=(buffer+' '+interimTxt).trim();
+    clearTimeout(eot); const txt=(buffer+' '+interimTxt).trim(); if(!txt) return;
+    eot=setTimeout(()=>{ const x=(buffer+' '+interimTxt).trim(); buffer=''; interimTxt=''; $('interim').textContent=''; if(x) handleUser(x); }, buffer&&!interimTxt?700:1300);
+  };
+  rec.onend=()=>{ if(listening){ try{ rec.start(); }catch(e){} } else $('mic').classList.remove('listening'); };
+  rec.onerror=e=>{ if(e.error==='no-speech'||e.error==='aborted') return; addMsg('sys','Mic: '+e.error+(e.error==='not-allowed'?' (allow microphone access, or type instead)':'')); if(e.error==='not-allowed'){ listening=false; $('mic').classList.remove('listening'); } };
+  rec.start();
+}
+function restartRec(){ try{ rec.onend=null; rec.stop(); }catch(e){} startRec(); }
+if(SR){ $('speechBadge').textContent='Speech: mic + voice ready'; $('speechBadge').classList.add('on'); }
+else $('speechBadge').textContent='Speech input unsupported: use Chrome/Edge, or type';
+$('mic').onclick=()=>{
+  if(!SR){ addMsg('sys','Speech recognition is not available in this browser. Type instead.'); return; }
+  if(!S.active){ addMsg('sys','This call has ended. Press “New call” to start again.'); return; }
+  if(listening){ listening=false; try{ rec.stop(); }catch(e){} $('mic').classList.remove('listening'); $('callState').textContent='On call'; logEvt('','mic.off'); return; }
+  try{ startRec(); listening=true; $('mic').classList.add('listening'); $('callState').textContent='Listening'; logEvt('','mic.on',{stt:LOCALE[S.lang]}); }catch(err){ addMsg('sys','Could not start the mic: '+err.message); }
+};
+
+// ---------- chips ----------
+const CHIPS={
+  in:{en:["I want to buy a 2 BHK in Vesu, Surat","Budget 75 lakh, ready to move","What amenities does it have?","Book a site visit tomorrow at 11 am","Send the details on WhatsApp","Call me back on Saturday evening","Can I talk to a sales person?","Mujhe Gandhinagar mein 2 BHK rent pe chahiye","Thank you, bye"],
+      hi:["मुझे अहमदाबाद के बोपल में 2 BHK खरीदना है","बजट 65 लाख, रेडी-टू-मूव","इसकी कीमत कितनी है?","कल सुबह 11 बजे साइट विज़िट बुक कर दो","डिटेल्स WhatsApp पर भेज दो","शनिवार शाम 5 बजे कॉल करना","किसी सेल्स वाले से बात कराओ","धन्यवाद"],
+      gu:["મારે ગાંધીનગરમાં 3 BHK ખરીદવું છે","બજેટ 80 લાખ, રેડી-ટુ-મૂવ","પાર્કિંગ અને સુવિધાઓ શું છે?","કાલે સવારે 11 વાગ્યે સાઇટ વિઝિટ બુક કરો","વિગતો WhatsApp પર મોકલો","રવિવારે સાંજે ફોન કરજો","સેલ્સ ટીમ સાથે વાત કરાવો","આભાર"]},
+  out:{en:["Yes, tell me","I'm busy, call me later","Budget is 75 lakh, ready to move","Where exactly is it?","Book a visit on Sunday at 4 pm","Send it on WhatsApp","Thanks, bye"],
+       hi:["हाँ, बताइए","अभी बिज़ी हूँ, बाद में कॉल करना","बजट 75 लाख है, रेडी-टू-मूव","ये कहाँ पर है?","रविवार शाम 4 बजे विज़िट बुक कर दो","WhatsApp पर भेज दो","धन्यवाद"],
+       gu:["હા, બોલો","અત્યારે વ્યસ્ત છું, પછી ફોન કરજો","બજેટ 75 લાખ છે, રેડી-ટુ-મૂવ","આ ક્યાં આવેલું છે?","રવિવારે સાંજે 4 વાગ્યે વિઝિટ બુક કરો","WhatsApp પર મોકલો","આભાર"]}
+};
+function setChips(){ const c=$('chips'); c.innerHTML=''; CHIPS[mode][lang].forEach(t=>{ const s=document.createElement('span'); s.className='chip'; s.textContent=t; s.onclick=()=>handleUser(t,{typed:true}); c.appendChild(s); }); }
+
+// ---------- main ----------
+let busy=false, timerInt=null;
+async function handleUser(text,meta){
+  text=(text||'').trim(); if(!text||busy) return;
+  if(!S.active){ addMsg('sys','This call has ended. Press “New call” to start again.'); return; }
+  if(speaking){ speechSynthesis.cancel(); speaking=false; currentReply=''; }
+  busy=true;
+  addMsg('user',text,TAG[detectScript(text)]); history.push({role:'user',content:text}); S.transcript.push({who:S.mode==='out'?'Lead':'Caller',text,at:new Date()});
+  $('callState').textContent='Thinking';
+  let out;
+  try{ out=$('apiKey').value.trim()?await llm(text):ruleEngine(text); }
+  catch(err){ addMsg('sys','LLM error ('+err.message+'), using the built-in flow.'); out=ruleEngine(text); }
+  busy=false;
+  await say(out.text,out.lang,out.post);
+  if(out.after==='end') endCall(out.reason);
+}
+function updateMode(){ const on=!!$('apiKey').value.trim(); $('modeBadge').textContent=on?'AI mode · OpenAI':'Demo mode · built-in flow'; $('modeBadge').classList.toggle('on',on); }
+async function newCall(){
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  if(listening){ listening=false; try{ rec.stop(); }catch(e){} $('mic').classList.remove('listening'); }
+  speaking=false; busy=false; history=[]; S=fresh(); clearInterval(timerInt);
+  timerInt=setInterval(()=>{ if(!S.active) return; const s=Math.round((Date.now()-S.started)/1000); $('callTimer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); },1000);
+  $('callTimer').textContent='00:00';
+  $('chat').innerHTML=''; $('log').innerHTML=''; $('summary').innerHTML='<span class="ph">Generated automatically when the call ends (or press “End call”).</span>';
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  setChips(); bump('calls');
+  if(mode==='out'){
+    Object.assign(S.lead,{name:SAMPLE_LEAD.name,phone:SAMPLE_LEAD.phone,source:SAMPLE_LEAD.source,intent:'buy',city:'srt',loc:'vesu',bhk:2});
+    S.awaiting='outbound_ok';
+    logEvt('','telephony.outbound.dialing',{tenant:tenant(),lead:SAMPLE_LEAD.full+' (sample)',to:SAMPLE_LEAD.phone,trigger:'new website enquiry'});
+    addMsg('sys','Outbound call · dialling '+SAMPLE_LEAD.full+' (sample lead) · connected');
+  } else {
+    S.lead.phone='Caller ID +91 9XXXX XXXXX (masked)'; S.lead.source='Inbound call (sample)';
+    logEvt('','telephony.inbound.answered',{tenant:tenant(),number:'Tenant DID (sample)'});
+    addMsg('sys','Inbound call to '+tenant()+' · answered by the AI agent. Click the mic to talk, or type below.');
+  }
+  logEvt('','recording.started',{call:S.callId});
+  renderListings(); renderLead(); $('callState').textContent='On call';
+  const l=S.lang;
+  const text=mode==='out'?T.greetOut[l](agent(),tenant(),SAMPLE_LEAD.name[l]):T.greetIn[l](agent(),tenant());
+  await say(text,l);
+}
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{ if(b.dataset.m===mode) return; mode=b.dataset.m; newCall(); });
+document.querySelectorAll('#langSeg button').forEach(b=>b.onclick=async()=>{
+  const l=b.dataset.l; if(l===S.lang) return;
+  const callerSpoke=S.transcript.some(x=>x.who!==agent()+' (AI)');
+  setLang(l);
+  if(!S.active) return;
+  if(!callerSpoke){ S.langs=new Set([l]); renderLead(); $('chat').innerHTML=''; const text=mode==='out'?T.greetOut[l](agent(),tenant(),SAMPLE_LEAD.name[l]):T.greetIn[l](agent(),tenant()); await say(text,l); return; }
+  const q=S.awaiting==='outbound_ok'?'':(nextQuestion(l)||T.help[l]()); await say((T.switched[l]+q).trim(),l);
+});
+$('tenantSel').onchange=()=>{ renderKpi(); newCall(); };
+$('sendBtn').onclick=()=>{ const v=$('textIn').value.trim(); $('textIn').value=''; handleUser(v,{typed:true}); };
+$('textIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('sendBtn').click(); });
+$('resetBtn').onclick=newCall;
+$('endBtn').onclick=()=>{ if(S.active){ if('speechSynthesis' in window) speechSynthesis.cancel(); endCall('manual'); } };
+$('dlBtn').onclick=()=>{
+  const lines=['Call '+S.callId+' · '+tenant()+' (sample) · '+(S.mode==='out'?'outbound':'inbound'),'',...S.transcript.map(x=>'['+x.at.toLocaleTimeString('en-IN')+'] '+x.who+': '+x.text),'','Summary: '+summaryText()];
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'})); a.download='transcript-'+S.callId.toLowerCase()+'.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('apiKey').addEventListener('input',updateMode);
+if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+window.__poc={handleUser,ruleEngine,parseWhen,extract,search,newCall,setLang,state:()=>S,setMode:m=>{mode=m;}};
+renderKpi(); newCall();
+})();
+</script>
+</body>
+</html>
