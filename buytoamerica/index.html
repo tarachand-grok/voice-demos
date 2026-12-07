@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BuyToAmerica · AI Voice Receptionist Demo (Shqip · English · Italiano · Deutsch)</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --panel2:#16213b; --line:#24324f;
+    --text:#e8eefc; --muted:#93a3c4; --brand:#e11d2e; --brand2:#2563eb; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --vio:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,#1e3a8a55,transparent),radial-gradient(900px 500px at 100% 0%,#7f1d1d33,transparent),var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;border-bottom:1px solid var(--line);background:#0b1220cc;backdrop-filter:blur(6px);position:sticky;top:0;z-index:5}
+  .logo{display:flex;gap:12px;align-items:center}
+  .logo .mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--brand2),#1e40af 55%,var(--brand));display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px;letter-spacing:.02em}
+  .logo h1{font-size:17px;margin:0}
+  .logo small{color:var(--muted);display:block;font-size:12px;margin-top:2px}
+  .badge{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.on{border-color:#22c55e66;color:#86efac}
+  .langbar{display:flex;align-items:center;gap:10px;padding:12px 28px 0;max-width:1400px;margin:0 auto;flex-wrap:wrap}
+  .langbar .lbl{font-size:12px;color:var(--muted)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+  .seg button{background:none;border:none;color:var(--muted);padding:9px 14px;font-size:13.5px;cursor:pointer;display:flex;gap:7px;align-items:center;border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.active{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff}
+  .seg button[data-l="sq"]{font-weight:700}
+  .seg button[data-l="sq"]:not(.active){color:#fca5a5}
+  .req{font-size:11px;padding:3px 8px;border-radius:999px;background:#7f1d1d55;border:1px solid #ef444466;color:#fecaca}
+  main{display:grid;grid-template-columns:1.2fr .95fr;gap:20px;padding:16px 28px 22px;max-width:1400px;margin:0 auto}
+  @media(max-width:1020px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .card h2 .r{text-transform:none;letter-spacing:0;font-size:11px}
+  #chat{height:440px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:84%;padding:10px 14px;border-radius:14px;line-height:1.45;font-size:14.5px;white-space:pre-wrap}
+  .msg.agent{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+  .msg.user{background:linear-gradient(135deg,#2563eb,#1d4ed8);align-self:flex-end;border-top-right-radius:4px}
+  .msg.sys{align-self:center;font-size:12px;color:var(--muted);background:none;padding:2px;text-align:center}
+  .msg .who{font-size:11px;opacity:.7;display:block;margin-bottom:3px}
+  .controls{display:flex;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);background:#0e172b}
+  #mic{width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-size:26px;flex:none;transition:transform .15s}
+  #mic:hover{transform:scale(1.05)}
+  #mic.listening{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #ef444488}70%{box-shadow:0 0 0 16px #ef444400}100%{box-shadow:0 0 0 0 #ef444400}}
+  #textIn{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font-size:14px}
+  button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer;font-size:13px;white-space:nowrap}
+  button.ghost:hover{border-color:var(--brand2)}
+  #interim{padding:0 18px 10px;color:var(--muted);font-style:italic;font-size:13px;min-height:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+  .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:#0e172b;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .chip:hover{color:var(--text);border-color:var(--brand2)}
+  .side{display:flex;flex-direction:column;gap:20px}
+  .sample{font-size:10.5px;padding:3px 8px;border-radius:999px;background:#78350f55;border:1px solid #f59e0b66;color:#fde68a;text-transform:uppercase;letter-spacing:.06em}
+  #ship{padding:16px 18px}
+  #ship .empty{color:var(--muted);font-size:13px;line-height:1.5}
+  .shiphead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .shiphead b{font-size:18px;letter-spacing:.02em}
+  .pill{font-size:12px;padding:4px 10px;border-radius:999px;font-weight:600}
+  .pill.warehouse{background:#1e3a8a;color:#bfdbfe}.pill.consolidating{background:#4c1d95;color:#ddd6fe}.pill.air,.pill.ocean{background:#0c4a6e;color:#bae6fd}.pill.customs{background:#78350f;color:#fde68a}.pill.delivered{background:#14532d;color:#bbf7d0}
+  .track{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:6px 0 14px}
+  .stp{text-align:center;font-size:10.5px;color:var(--muted)}
+  .stp i{display:block;height:6px;border-radius:4px;background:#24324f;margin-bottom:6px}
+  .stp.done i{background:#3b82f6}.stp.cur i{background:linear-gradient(90deg,#3b82f6,#22c55e)}.stp.cur{color:var(--text);font-weight:600}
+  .kv{display:grid;grid-template-columns:118px 1fr;gap:6px 10px;font-size:13px}
+  .kv span:nth-child(odd){color:var(--muted)}
+  .src{margin-top:12px;font-size:11px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+  #log{height:220px;overflow-y:auto;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .evt{border:1px solid var(--line);border-left:3px solid var(--brand2);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#0e172b}
+  .evt b{color:#93c5fd}
+  .evt pre{margin:6px 0 0;white-space:pre-wrap;color:#cbd5e1}
+  .evt.magaya{border-left-color:var(--ok)} .evt.magaya b{color:#86efac}
+  .evt.carrier{border-left-color:#38bdf8} .evt.carrier b{color:#7dd3fc}
+  .evt.msg{border-left-color:var(--vio)} .evt.msg b{color:#c4b5fd}
+  .evt.handoff{border-left-color:var(--warn)} .evt.handoff b{color:#fcd34d}
+  .prod{padding:14px 18px;font-size:13px;line-height:1.55;color:#cbd5e1}
+  .prod ol{margin:0;padding-left:18px}.prod li{margin-bottom:6px}.prod b{color:var(--text)}
+  .settings{padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .settings label{color:var(--muted);font-size:12px;display:block;margin-bottom:4px}
+  .settings input,.settings select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px}
+  .row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+  .vnote{font-size:12px;line-height:1.45;padding:10px 12px;border-radius:10px;background:#0e172b;border:1px solid var(--line);color:var(--muted)}
+  .vnote.warn{border-color:#f59e0b66;color:#fde68a}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 20px 26px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="mark">BTA</div>
+    <div>
+      <h1>BuyToAmerica · AI Voice Receptionist <span class="badge" style="vertical-align:middle;margin-left:6px">Demo</span></h1>
+      <small>Answers calls in Albanian, English, Italian and German · tracks packages, consolidations, invoices and sign-ups · click the mic and talk (Chrome or Edge)</small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge" id="modeBadge">Demo mode · built-in flow</span>
+    <span class="badge" id="speechBadge">Speech: checking…</span>
+  </div>
+</header>
+
+<div class="langbar">
+  <span class="lbl">Caller language</span>
+  <div class="seg" id="langSeg">
+    <button data-l="sq" class="active">🇦🇱 Shqip</button>
+    <button data-l="en">🇬🇧 English</button>
+    <button data-l="it">🇮🇹 Italiano</button>
+    <button data-l="de">🇩🇪 Deutsch</button>
+  </div>
+  <span class="req">Albanian first: speech recognition sq-AL</span>
+  <span class="lbl" id="autoNote">The agent also switches automatically when the caller starts speaking another language.</span>
+</div>
+
+<main>
+  <section class="card">
+    <h2><span id="liveTitle">Live call</span> <span class="r" id="callState">Idle</span></h2>
+    <div id="chat" aria-live="polite"></div>
+    <div id="interim"></div>
+    <div class="chips" id="chips"></div>
+    <div class="controls">
+      <button id="mic" title="Click to talk">🎙</button>
+      <input id="textIn" />
+      <button class="ghost" id="sendBtn">Send</button>
+      <button class="ghost" id="resetBtn">New call</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>Shipment lookup <span class="sample">Sample data</span></h2>
+      <div id="ship"><div class="empty">Ask about a package (for example <b>BTA1003</b>) and the shipment the agent looked up appears here: status, carrier, route, ETA and latest event.</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Actions the agent triggered <span class="r">simulated</span></h2>
+      <div id="log"></div>
+    </section>
+
+    <section class="card">
+      <h2>How this connects in production</h2>
+      <div class="prod">
+        <ol>
+          <li><b>Phone line:</b> a BuyToAmerica number on Twilio routes inbound calls to the voice agent. It detects the caller's language and answers in Albanian, English, Italian or German.</li>
+          <li><b>Magaya:</b> the agent looks up shipments, warehouse receipts, consolidations and invoices live from Magaya, the main source of shipment data.</li>
+          <li><b>Carrier tracking:</b> DHL, FedEx and ocean/air carrier APIs add the latest scan and ETA to each answer.</li>
+          <li><b>Payments and messages:</b> payment links, sign-up links and document requests go out by SMS or WhatsApp. The same knowledge and tools power the WhatsApp support agent.</li>
+          <li><b>Handoff:</b> warm transfer to the right staff member, with a written summary so the caller never repeats themselves. Every call is logged to the customer's account in the admin dashboard.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Settings</h2>
+      <div class="settings">
+        <div class="row">
+          <div><label>Agent name</label><input id="agentName" value="Arta" /></div>
+          <div><label>Speak replies aloud</label><select id="speakSel"><option value="1">Yes</option><option value="0">No</option></select></div>
+        </div>
+        <div><label>Browser voice for the selected language</label><select id="voiceSel"></select></div>
+        <div class="vnote" id="voiceNote"></div>
+        <details><summary style="cursor:pointer;color:var(--muted);font-size:12px">Advanced</summary>
+          <div style="margin-top:10px"><label>Optional: OpenAI API key for AI-generated replies (kept only in this browser tab, never saved or sent anywhere except OpenAI)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Leave empty to use the built-in demo flow" /></div>
+          <div style="margin-top:10px"><label>OpenAI model</label><input id="model" value="gpt-4o-mini" /></div>
+        </details>
+      </div>
+    </section>
+  </aside>
+</main>
+<footer>Shipments, invoices, tracking numbers and customer names in this demo are sample data. Transit times, the Brooklyn warehouse, free storage and consolidation, and 24/7 support come from public BuyToAmerica information.<br><span style="display:inline-block;margin-top:8px;color:#cbd5e1">Built by <b>UltraGenius Tech</b></span></footer>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ---------------- Languages ----------------
+const LANGS = {
+  sq:{ code:'sq-AL', name:'Albanian', native:'Shqip' },
+  en:{ code:'en-US', name:'English', native:'English' },
+  it:{ code:'it-IT', name:'Italian', native:'Italiano' },
+  de:{ code:'de-DE', name:'German', native:'Deutsch' }
+};
+let LANG = 'sq';
+const loc = () => LANGS[LANG].code;
+
+const UI = {
+  sq:{ ph:'Klikoni mikrofonin dhe flisni, ose shkruani këtu dhe shtypni Enter…', send:'Dërgo', newCall:'Telefonatë e re', live:'Telefonata', caller:'Klienti', idle:'Në pritje', ready:'Gati', listening:'Po dëgjon…', thinking:'Po mendon…', speaking:'Po flet', transferred:'U transferua te stafi', connected:'Telefonata hyrëse u lidh' },
+  en:{ ph:'Click the mic and speak, or type here and press Enter…', send:'Send', newCall:'New call', live:'Live call', caller:'Caller', idle:'Idle', ready:'Ready', listening:'Listening…', thinking:'Thinking…', speaking:'Speaking', transferred:'Transferred to staff', connected:'Inbound call connected' },
+  it:{ ph:'Clicchi sul microfono e parli, oppure scriva qui e prema Invio…', send:'Invia', newCall:'Nuova chiamata', live:'Chiamata', caller:'Cliente', idle:'In attesa', ready:'Pronta', listening:'In ascolto…', thinking:'Sto pensando…', speaking:'Sta parlando', transferred:'Trasferita allo staff', connected:'Chiamata in arrivo collegata' },
+  de:{ ph:'Mikrofon anklicken und sprechen, oder hier tippen und Enter drücken…', send:'Senden', newCall:'Neuer Anruf', live:'Anruf', caller:'Anrufer', idle:'Bereit', ready:'Bereit', listening:'Hört zu…', thinking:'Denkt nach…', speaking:'Spricht', transferred:'An Mitarbeiter übergeben', connected:'Eingehender Anruf verbunden' }
+};
+const u = k => UI[LANG][k];
+
+const STAGES = {
+  sq:['Në magazinë (SHBA)','Konsolidim','Në rrugë','Doganë','Dorëzuar'],
+  en:['US warehouse','Consolidation','In transit','Customs','Delivered'],
+  it:['Magazzino USA','Consolidamento','In transito','Dogana','Consegnato'],
+  de:['US-Lager','Konsolidierung','Unterwegs','Zoll','Zugestellt']
+};
+const STATUS_LBL = {
+  sq:{warehouse:'Në magazinën në SHBA',consolidating:'Në konsolidim',air:'Në rrugë · ajror',ocean:'Në rrugë · detar',customs:'Në doganë',delivered:'Dorëzuar'},
+  en:{warehouse:'At US warehouse',consolidating:'Consolidating',air:'In transit · air',ocean:'In transit · ocean',customs:'In customs',delivered:'Delivered'},
+  it:{warehouse:'Nel magazzino USA',consolidating:'In consolidamento',air:'In transito · aereo',ocean:'In transito · mare',customs:'In dogana',delivered:'Consegnato'},
+  de:{warehouse:'Im US-Lager',consolidating:'Wird konsolidiert',air:'Unterwegs · Luft',ocean:'Unterwegs · See',customs:'Beim Zoll',delivered:'Zugestellt'}
+};
+const STAGE_IDX = {warehouse:0,consolidating:1,air:2,ocean:2,customs:3,delivered:4};
+
+// ---------------- Public facts (buytoamerica.com) + sample shipments ----------------
+const KB = {
+  company: 'BuyToAmerica: international package forwarding and freight consolidation. Customers register online and get their own US mailing address (the BuyToAmerica warehouse in Brooklyn, New York), shop at US stores, and BuyToAmerica ships the packages to them. Air shipments are handled in Brooklyn, NY; ocean shipments via Bayonne, New Jersey.',
+  included: 'Simplified shipping rates based on weight; free package storage and consolidation; discounted global carrier rates; customs documentation completed by BuyToAmerica.',
+  transitAlbania: 'Average transit from the Brooklyn facility to Albania: express 3-4 business days, economy 5-10 business days, freight 15-30 business days.',
+  dutiesAlbania: 'Albania de minimis value is 0, so duty and tax generally apply.',
+  support: 'Customer service is available 24/7. Customer Care +355 67 6038 190 (Tirana office). US office +1 201 301 7627.',
+  pricing: 'Rates depend on weight and destination; use the shipping calculator on buytoamerica.com or get a quote from staff. Never quote a price.'
+};
+const D = n => { const d=new Date(); d.setDate(d.getDate()+n); return d; };
+// Albanian is formatted by hand: many browsers ship without sq locale data
+const SQ_MONTHS=['janar','shkurt','mars','prill','maj','qershor','korrik','gusht','shtator','tetor','nëntor','dhjetor'];
+const fmtDate = d => { if(LANG==='sq') return d.getDate()+' '+SQ_MONTHS[d.getMonth()]; try{ return d.toLocaleDateString(loc(),{day:'numeric',month:'long'}); }catch(e){ return d.toDateString(); } };
+const fmtKg = k => { if(LANG==='sq') return String(k).replace('.',',')+' kg'; try{ return k.toLocaleString(loc(),{maximumFractionDigits:1})+' kg'; }catch(e){ return k+' kg'; } };
+const fmtUSD = a => { if(LANG==='sq') return a.toFixed(2).replace('.',',')+' dollarë'; try{ return a.toLocaleString(loc(),{style:'currency',currency:'USD'}); }catch(e){ return '$'+a.toFixed(2); } };
+const L = x => (x && typeof x==='object' && !(x instanceof Date)) ? (x[LANG]||x.en) : x;
+
+const SHIP = {
+  BTA1001:{ status:'warehouse', store:'Amazon', kg:2.4, date:D(-1), customer:'Erion Hoxha', dest:{sq:'Tiranë, Shqipëri',en:'Tirana, Albania',it:'Tirana, Albania',de:'Tirana, Albanien'}, carrier:'—', trk:'—', route:'Brooklyn, NY' },
+  BTA1002:{ status:'consolidating', n:2, kg:7.9, date:D(1), customer:'Blerta Krasniqi', dest:{sq:'Durrës, Shqipëri',en:'Durrës, Albania',it:'Durazzo, Albania',de:'Durrës, Albanien'}, carrier:'—', trk:'CON-2207', route:'Brooklyn, NY', invoice:'INV-5001' },
+  BTA1003:{ status:'air', carrier:'DHL Express', trk:'4418220763', kg:3.1, eta:D(2), customer:'Marco Bianchi', dest:{sq:'Milano, Itali',en:'Milan, Italy',it:'Milano',de:'Mailand, Italien'}, last:{sq:'Leipzig, Gjermani (qendra e DHL)',en:'Leipzig, Germany (DHL hub)',it:'Lipsia, Germania (hub DHL)',de:'Leipzig (DHL-Hub)'}, route:'JFK → Leipzig → Milano', invoice:'INV-5002' },
+  BTA1004:{ status:'ocean', carrier:'Ocean freight', trk:'MSKU7024185', kg:184, eta:D(12), customer:'Arben Shehu', dest:{sq:'Durrës, Shqipëri',en:'Durrës, Albania',it:'Durazzo, Albania',de:'Durrës, Albanien'}, last:{sq:'Nisur nga Bayonne, New Jersey',en:'Departed Bayonne, New Jersey',it:'Partito da Bayonne, New Jersey',de:'Abfahrt Bayonne, New Jersey'}, route:'Bayonne, NJ → Durrës', invoice:'INV-5003' },
+  BTA1005:{ status:'customs', carrier:'FedEx International Priority', trk:'771893004512', kg:1.6, customer:'Drita Berisha', dest:{sq:'Prishtinë, Kosovë',en:'Pristina, Kosovo',it:'Pristina, Kosovo',de:'Pristina, Kosovo'}, last:{sq:'Prishtinë, Kosovë',en:'Pristina, Kosovo',it:'Pristina, Kosovo',de:'Pristina, Kosovo'}, route:'Brooklyn → Pristina', invoice:'INV-5004' },
+  BTA1006:{ status:'delivered', carrier:'FedEx', trk:'771893004877', kg:4.2, date:D(-2), customer:'Lukas Weber', sig:'L. Weber', dest:{sq:'München, Gjermani',en:'Munich, Germany',it:'Monaco di Baviera',de:'München'}, route:'Brooklyn → München', invoice:'INV-5005' },
+  BTA1007:{ status:'warehouse', store:'Walmart', kg:1.2, date:D(-2), customer:'Erion Hoxha', dest:{sq:'Tiranë, Shqipëri',en:'Tirana, Albania',it:'Tirana, Albania',de:'Tirana, Albanien'}, carrier:'—', trk:'—', route:'Brooklyn, NY' }
+};
+const INV = {
+  'INV-5001':{ ship:'BTA1002', amount:86.40, paid:false, due:D(3) },
+  'INV-5002':{ ship:'BTA1003', amount:42.75, paid:true, date:D(-4) },
+  'INV-5003':{ ship:'BTA1004', amount:612.00, paid:true, date:D(-9) },
+  'INV-5004':{ ship:'BTA1005', amount:31.20, paid:false, due:D(5) },
+  'INV-5005':{ ship:'BTA1006', amount:58.90, paid:true, date:D(-7) }
+};
+
+// ---------------- Conversation text (4 languages) ----------------
+const T = {
+ sq:{
+  greet:a=>`Mirëdita dhe faleminderit që telefonuat BuyToAmerica! Unë jam ${a}, asistentja virtuale. Mund t'ju ndihmoj të gjurmoni një pako, të kërkoni konsolidim, me pyetje për faturat dhe pagesat, ose të merrni adresën tuaj në Amerikë. Si mund t'ju ndihmoj?`,
+  greetShort:"Përshëndetje! Mund të gjurmoj një pako, të hap një kërkesë për konsolidim, të kontrolloj një faturë ose t'ju ndihmoj me regjistrimin. Çfarë dëshironi?",
+  switched:"Në rregull, vazhdojmë në shqip. Si mund t'ju ndihmoj?",
+  askTrack:"Sigurisht. Më thoni, ju lutem, numrin e gjurmimit ose numrin e pakos. Për këtë demo mund të provoni nga BTA1001 deri në BTA1006.",
+  notFound:n=>`Nuk e gjeta ${n} në sistem. Mund ta përsërisni shifër për shifër? Në këtë demo numrat janë nga BTA1001 deri në BTA1006.`,
+  warehouse:s=>`E gjeta. Pakoja ${s.id} nga ${s.store} mbërriti në magazinën tonë në Brooklyn, Nju Jork, më ${fmtDate(s.date)}, me peshë ${fmtKg(s.kg)}. Tani mund të zgjidhni mënyrën e dërgesës ose ta bashkoni me pako të tjera. Doni ta konsolidojmë?`,
+  consolidating:s=>`Pakoja ${s.id} po konsolidohet bashkë me ${s.n} pako të tjera në magazinën tonë në Brooklyn. Kutia e përbashkët pritet të jetë gati më ${fmtDate(s.date)}, dhe pastaj do t'ju dërgojmë faturën e transportit.`,
+  air:s=>`Pakoja ${s.id} është në rrugë me transport ajror me ${s.carrier}, numri i gjurmimit ${s.trk}. Skanimi i fundit: ${L(s.last)}. Dorëzimi në ${L(s.dest)} pritet më ${fmtDate(s.eta)}.`,
+  ocean:s=>`Pakoja ${s.id} po udhëton me transport detar nga New Jersey drejt portit të Durrësit, me kontejnerin ${s.trk}. Mbërritja e parashikuar në Durrës është më ${fmtDate(s.eta)}.`,
+  customs:s=>`Pakoja ${s.id} ndodhet në doganë në ${L(s.last)}. Për ta zhdoganuar na duhet fatura e blerjes. Mund t'ju dërgoj një lidhje në WhatsApp për ta ngarkuar. T'jua dërgoj?`,
+  delivered:s=>`Pakoja ${s.id} u dorëzua në ${L(s.dest)} më ${fmtDate(s.date)} nga ${s.carrier}, dhe e firmosi ${s.sig}. Mund t'ju ndihmoj me diçka tjetër për këtë dërgesë?`,
+  askConsol:"Me kënaqësi. Ruajtja dhe konsolidimi i pakove janë falas. Cilat pako doni të bashkojmë? Më thoni numrat, ose thoni «të gjitha» për të gjitha pakot që janë në magazinë.",
+  consolDone:(list,ref)=>`U krye. Hapa kërkesën për konsolidim ${ref} për pakot ${list}. Ekipi i magazinës do t'i bashkojë në një kuti dhe do t'ju njoftojmë në WhatsApp me peshën dhe çmimin final sapo të jetë gati. Diçka tjetër?`,
+  askInv:"Patjetër. Më jepni, ju lutem, numrin e faturës ose numrin e pakos.",
+  invDue:(i,id)=>`Fatura ${id} për dërgesën ${i.ship} është ${fmtUSD(i.amount)} dhe është ende e papaguar. Afati i pagesës është ${fmtDate(i.due)}. Doni t'ju dërgoj një lidhje të sigurt për pagesë online me SMS ose WhatsApp?`,
+  invPaid:(i,id)=>`Fatura ${id} për dërgesën ${i.ship} është paguar më ${fmtDate(i.date)}. Faleminderit! Nëse ju duhet, mund t'jua dërgoj një kopje me email.`,
+  invNone:id=>`Për ${id} ende nuk ka faturë. Fatura krijohet kur zgjidhni mënyrën e dërgesës. Doni ta konsolidojmë më parë?`,
+  linkSent:ch=>`Jua dërgova lidhjen e sigurt të pagesës në ${ch}. Mund t'ju ndihmoj me diçka tjetër?`,
+  noProblem:"Në rregull. Mund t'ju ndihmoj me diçka tjetër?",
+  addr:"Është shumë e thjeshtë. Regjistrohuni në buytoamerica.com dhe, pasi të plotësoni hapat, ju japim adresën tuaj personale në SHBA. Ajo është adresa e magazinës sonë në Brooklyn, Nju Jork. E vendosni si adresë dërgese kur blini në dyqanet amerikane, dhe ne ju njoftojmë kur pakoja mbërrin. Doni t'ju dërgoj lidhjen e regjistrimit me SMS?",
+  signupSent:"U krye. Jua dërgova lidhjen e regjistrimit me SMS dhe WhatsApp. Pasi të regjistroheni, adresën tuaj amerikane do ta gjeni në llogarinë tuaj. Diçka tjetër?",
+  transit:"Nga magazina jonë në Brooklyn deri në Shqipëri, kohët mesatare janë: ekspres nga 3 deri në 4 ditë pune, ekonomik nga 5 deri në 10 ditë pune, dhe transport mallrash nga 15 deri në 30 ditë pune. Për vendet e tjera, kolegët tanë jua konfirmojnë.",
+  price:"Tarifat bazohen te pesha dhe destinacioni, prandaj nuk dua t'ju jap një çmim të pasaktë. Mund ta llogaritni me kalkulatorin në faqen tonë, ose t'ju lidh me një koleg për një ofertë. Çfarë preferoni?",
+  customsInfo:"Për Shqipërinë, pragu pa doganë është zero, prandaj zakonisht paguhen doganë dhe taksa për çdo dërgesë. Dokumentet doganore i përgatisim ne për ju. Nëse më jepni numrin e pakos, mund t'ju them statusin e saj.",
+  hours:"Unë jam në dispozicion 24 orë në ditë, 7 ditë në javë. Për raste të veçanta mund t'ju lidh me ekipin tonë të shërbimit të klientit.",
+  askHandoff:"Sigurisht. Në pak fjalë, për çfarë bëhet fjalë, që t'ia përcjell kolegut para se t'ju lidh?",
+  handoffDone:"Faleminderit. Po ju lidh tani me një koleg nga shërbimi i klientit dhe i kam kaluar të gjitha detajet, që të mos keni nevojë t'i përsërisni. Ju lutem qëndroni në linjë.",
+  docLinkSent:"Jua dërgova lidhjen për ngarkimin në WhatsApp. Sapo të ngarkohet fatura, ekipi ynë do ta dorëzojë në doganë. Diçka tjetër?",
+  bye:"Faleminderit që telefonuat BuyToAmerica. Ditë të mbarë!",
+  fallback:"Më falni, nuk ju kuptova mirë. Mund t'ju ndihmoj të gjurmoni një pako, me konsolidim, me një faturë, me adresën në Amerikë, ose t'ju lidh me një koleg. Çfarë dëshironi?",
+  chips:['Ku është pakoja ime BTA1003?','Dua të konsolidoj pakot','Kam një pyetje për faturën INV-5001','Si marr një adresë në Amerikë?','Sa ditë zgjat dërgesa në Shqipëri?','Dua të flas me një punonjës'],
+  yesNo:['Po, ju lutem','Jo, faleminderit'], consolChips:['BTA1001 dhe BTA1007','Të gjitha'], trackChips:['BTA1001','BTA1003','BTA1004','BTA1005','BTA1006'], invChips:['INV-5001','INV-5002','BTA1001'], linkChips:['Po, në WhatsApp','Po, me SMS','Jo, faleminderit'], priceChips:['Më lidhni me një koleg','Jo, faleminderit'],
+  handoffChips:['Kam një problem me një pagesë','Dua ofertë për një dërgesë të madhe']
+ },
+ en:{
+  greet:a=>`Hello, and thank you for calling BuyToAmerica! I'm ${a}, the virtual assistant. I can track a package, set up a consolidation, help with invoices and payments, or get you your own US address. How can I help?`,
+  greetShort:"Hi there! I can track a package, request a consolidation, check an invoice or help you sign up. What would you like to do?",
+  switched:"Sure, let's continue in English. How can I help?",
+  askTrack:"Of course. What's the tracking or package number? For this demo you can try BTA1001 to BTA1006.",
+  notFound:n=>`I couldn't find ${n} in the system. Could you read it to me again, digit by digit? In this demo the numbers run from BTA1001 to BTA1006.`,
+  warehouse:s=>`Found it. Package ${s.id} from ${s.store} arrived at our Brooklyn, New York warehouse on ${fmtDate(s.date)}, weighing ${fmtKg(s.kg)}. You can now choose a shipping method or combine it with other packages. Would you like to consolidate it?`,
+  consolidating:s=>`Package ${s.id} is being consolidated with ${s.n} other packages at our Brooklyn warehouse. The combined box should be ready on ${fmtDate(s.date)}, and then we'll send you the shipping invoice.`,
+  air:s=>`Package ${s.id} is in transit by air with ${s.carrier}, tracking number ${s.trk}. Last scan: ${L(s.last)}. Delivery to ${L(s.dest)} is expected on ${fmtDate(s.eta)}.`,
+  ocean:s=>`Package ${s.id} is travelling by ocean freight from New Jersey to the port of Durrës, container ${s.trk}. Estimated arrival in Durrës is ${fmtDate(s.eta)}.`,
+  customs:s=>`Package ${s.id} is at customs in ${L(s.last)}. To complete clearance we need the purchase invoice. I can send you a WhatsApp link to upload it. Shall I send it?`,
+  delivered:s=>`Package ${s.id} was delivered in ${L(s.dest)} on ${fmtDate(s.date)} by ${s.carrier}, signed for by ${s.sig}. Is there anything else about this shipment?`,
+  askConsol:"Happy to. Package storage and consolidation are free. Which packages should we combine? Tell me the numbers, or say \u201call\u201d for everything waiting at the warehouse.",
+  consolDone:(list,ref)=>`Done. I've opened consolidation request ${ref} for ${list}. The warehouse team will combine them into one box, and we'll message you on WhatsApp with the final weight and price as soon as it's ready. Anything else?`,
+  askInv:"Sure. What's the invoice number or the package number?",
+  invDue:(i,id)=>`Invoice ${id} for shipment ${i.ship} is ${fmtUSD(i.amount)}, and it's still open. It's due on ${fmtDate(i.due)}. Would you like me to send you a secure online payment link by SMS or WhatsApp?`,
+  invPaid:(i,id)=>`Invoice ${id} for shipment ${i.ship} was paid on ${fmtDate(i.date)}. Thank you! I can email you a copy if you need it.`,
+  invNone:id=>`There's no invoice for ${id} yet. The invoice is created once you choose the shipping method. Would you like to consolidate it first?`,
+  linkSent:ch=>`I've sent the secure payment link by ${ch}. Anything else I can help with?`,
+  noProblem:"No problem. Is there anything else I can help you with?",
+  addr:"It's simple. Register at buytoamerica.com, and once you've completed the steps you get your own US mailing address. That's our warehouse in Brooklyn, New York. Use it as the shipping address when you shop at US stores, and we'll let you know when your package arrives. Shall I text you the sign-up link?",
+  signupSent:"Done. I've sent the sign-up link by SMS and WhatsApp. Once you're registered, your US address appears in your account. Anything else?",
+  transit:"From our Brooklyn warehouse to Albania, average transit times are: express 3 to 4 business days, economy 5 to 10 business days, and freight 15 to 30 business days. For other countries, the team can confirm.",
+  price:"Rates are based on weight and destination, so I won't guess a price. You can check it with the shipping calculator on our website, or I can connect you with a colleague for a quote. Which do you prefer?",
+  customsInfo:"For Albania the duty-free threshold is zero, so duties and taxes generally apply to every shipment. We prepare the customs paperwork for you. If you give me a package number, I can check its status.",
+  hours:"I'm available 24 hours a day, 7 days a week. For anything special, I can connect you with our customer care team.",
+  askHandoff:"Of course. Briefly, what's it about, so I can brief my colleague before I put you through?",
+  handoffDone:"Thank you. I'm connecting you now with a colleague from customer care, and I've passed on all the details so you won't need to repeat anything. Please stay on the line.",
+  docLinkSent:"I've sent the upload link on WhatsApp. As soon as the invoice is uploaded, our team will submit it to customs. Anything else?",
+  bye:"Thank you for calling BuyToAmerica. Have a great day!",
+  fallback:"Sorry, I didn't quite catch that. I can track a package, help with a consolidation, an invoice or your US address, or connect you with a colleague. What would you like?",
+  chips:['Where is my package BTA1003?','I want to consolidate my packages','I have a question about invoice INV-5001','How do I get a US address?','How long does shipping to Albania take?','I want to speak to a person'],
+  yesNo:['Yes, please','No, thanks'], consolChips:['BTA1001 and BTA1007','All of them'], trackChips:['BTA1001','BTA1003','BTA1004','BTA1005','BTA1006'], invChips:['INV-5001','INV-5002','BTA1001'], linkChips:['Yes, by WhatsApp','Yes, by SMS','No, thanks'], priceChips:['Connect me with a colleague','No, thanks'],
+  handoffChips:['I have a problem with a payment','I need a quote for a large shipment']
+ },
+ it:{
+  greet:a=>`Buongiorno e grazie per aver chiamato BuyToAmerica! Sono ${a}, l'assistente virtuale. Posso tracciare un pacco, organizzare un consolidamento, aiutarla con fatture e pagamenti oppure darle il suo indirizzo negli Stati Uniti. Come posso aiutarla?`,
+  greetShort:"Salve! Posso tracciare un pacco, richiedere un consolidamento, controllare una fattura o aiutarla con la registrazione. Cosa desidera?",
+  switched:"Certo, continuiamo in italiano. Come posso aiutarla?",
+  askTrack:"Certo. Mi dice il numero di tracciamento o il numero del pacco? Per questa demo può provare da BTA1001 a BTA1006.",
+  notFound:n=>`Non trovo ${n} nel sistema. Può ripetermelo cifra per cifra? In questa demo i numeri vanno da BTA1001 a BTA1006.`,
+  warehouse:s=>`Trovato. Il pacco ${s.id} da ${s.store} è arrivato nel nostro magazzino di Brooklyn, New York, il ${fmtDate(s.date)}, con un peso di ${fmtKg(s.kg)}. Ora può scegliere il metodo di spedizione oppure unirlo ad altri pacchi. Vuole consolidarlo?`,
+  consolidating:s=>`Il pacco ${s.id} è in fase di consolidamento insieme ad altri ${s.n} pacchi nel nostro magazzino di Brooklyn. Il collo unico dovrebbe essere pronto il ${fmtDate(s.date)}, poi le invieremo la fattura di spedizione.`,
+  air:s=>`Il pacco ${s.id} è in viaggio per via aerea con ${s.carrier}, numero di tracciamento ${s.trk}. Ultima scansione: ${L(s.last)}. La consegna a ${L(s.dest)} è prevista per il ${fmtDate(s.eta)}.`,
+  ocean:s=>`Il pacco ${s.id} viaggia via mare dal New Jersey al porto di Durazzo, container ${s.trk}. L'arrivo a Durazzo è previsto per il ${fmtDate(s.eta)}.`,
+  customs:s=>`Il pacco ${s.id} si trova in dogana a ${L(s.last)}. Per completare lo sdoganamento ci serve la fattura d'acquisto. Posso inviarle un link su WhatsApp per caricarla. Glielo invio?`,
+  delivered:s=>`Il pacco ${s.id} è stato consegnato a ${L(s.dest)} il ${fmtDate(s.date)} da ${s.carrier}, firmato da ${s.sig}. Posso aiutarla con altro per questa spedizione?`,
+  askConsol:"Con piacere. Il deposito e il consolidamento dei pacchi sono gratuiti. Quali pacchi vuole unire? Mi dica i numeri, oppure dica «tutti» per tutti i pacchi in magazzino.",
+  consolDone:(list,ref)=>`Fatto. Ho aperto la richiesta di consolidamento ${ref} per ${list}. Il magazzino li unirà in un unico collo e le scriveremo su WhatsApp con peso e prezzo finali appena sarà pronto. Altro?`,
+  askInv:"Certo. Mi dà il numero della fattura o del pacco?",
+  invDue:(i,id)=>`La fattura ${id} per la spedizione ${i.ship} è di ${fmtUSD(i.amount)} ed è ancora aperta, con scadenza il ${fmtDate(i.due)}. Vuole che le invii un link di pagamento online sicuro via SMS o WhatsApp?`,
+  invPaid:(i,id)=>`La fattura ${id} per la spedizione ${i.ship} è stata pagata il ${fmtDate(i.date)}. Grazie! Se le serve, posso inviargliene una copia via email.`,
+  invNone:id=>`Per ${id} non c'è ancora una fattura: viene emessa quando sceglie il metodo di spedizione. Vuole consolidarlo prima?`,
+  linkSent:ch=>`Le ho inviato il link di pagamento sicuro via ${ch}. Posso aiutarla con altro?`,
+  noProblem:"Nessun problema. Posso aiutarla con qualcos'altro?",
+  addr:"È semplice. Si registra su buytoamerica.com e, completati i passaggi, riceve il suo indirizzo personale negli Stati Uniti: è il nostro magazzino di Brooklyn, New York. Lo usa come indirizzo di spedizione quando acquista nei negozi americani, e la avvisiamo quando il pacco arriva. Le invio il link di registrazione via SMS?",
+  signupSent:"Fatto. Le ho inviato il link di registrazione via SMS e WhatsApp. Dopo la registrazione troverà il suo indirizzo americano nel suo account. Altro?",
+  transit:"Dal nostro magazzino di Brooklyn verso l'Albania i tempi medi sono: express da 3 a 4 giorni lavorativi, economy da 5 a 10 giorni lavorativi e freight da 15 a 30 giorni lavorativi. Per gli altri paesi il team può confermarle i tempi.",
+  price:"Le tariffe dipendono dal peso e dalla destinazione, quindi non voglio darle un prezzo a caso. Può calcolarlo con il calcolatore di spedizione sul nostro sito, oppure la metto in contatto con un collega per un preventivo. Cosa preferisce?",
+  customsInfo:"Per l'Albania la soglia di esenzione è zero, quindi dazi e tasse si applicano in genere a ogni spedizione. I documenti doganali li prepariamo noi. Se mi dà il numero del pacco, posso verificarne lo stato.",
+  hours:"Sono disponibile 24 ore su 24, 7 giorni su 7. Per richieste particolari posso metterla in contatto con il nostro servizio clienti.",
+  askHandoff:"Certo. Mi dice in breve di cosa si tratta, così informo il collega prima di passarglielo?",
+  handoffDone:"Grazie. La sto mettendo in contatto con un collega del servizio clienti e gli ho già passato tutti i dettagli, così non dovrà ripetere nulla. Resti in linea, per favore.",
+  docLinkSent:"Le ho inviato il link per il caricamento su WhatsApp. Appena la fattura sarà caricata, il nostro team la presenterà in dogana. Altro?",
+  bye:"Grazie per aver chiamato BuyToAmerica. Buona giornata!",
+  fallback:"Mi scusi, non ho capito bene. Posso tracciare un pacco, aiutarla con un consolidamento, una fattura o il suo indirizzo americano, oppure passarla a un collega. Cosa desidera?",
+  chips:["Dov'è il mio pacco BTA1003?",'Vorrei consolidare i miei pacchi','Ho una domanda sulla fattura INV-5001','Come ottengo un indirizzo americano?',"Quanto tempo ci vuole per l'Albania?",'Vorrei parlare con un operatore'],
+  yesNo:['Sì, grazie','No, grazie'], consolChips:['BTA1001 e BTA1007','Tutti'], trackChips:['BTA1001','BTA1003','BTA1004','BTA1005','BTA1006'], invChips:['INV-5001','INV-5002','BTA1001'], linkChips:['Sì, su WhatsApp','Sì, via SMS','No, grazie'], priceChips:['Mi passi un collega','No, grazie'],
+  handoffChips:['Ho un problema con un pagamento','Mi serve un preventivo per una spedizione grande']
+ },
+ de:{
+  greet:a=>`Guten Tag und danke für Ihren Anruf bei BuyToAmerica! Ich bin ${a}, die virtuelle Assistentin. Ich kann ein Paket verfolgen, eine Konsolidierung anlegen, bei Rechnungen und Zahlungen helfen oder Ihnen Ihre eigene US-Adresse geben. Wie kann ich helfen?`,
+  greetShort:"Hallo! Ich kann ein Paket verfolgen, eine Konsolidierung anfragen, eine Rechnung prüfen oder bei der Registrierung helfen. Was möchten Sie tun?",
+  switched:"Gern, machen wir auf Deutsch weiter. Wie kann ich helfen?",
+  askTrack:"Gern. Wie lautet die Sendungs- oder Paketnummer? Für diese Demo können Sie BTA1001 bis BTA1006 ausprobieren.",
+  notFound:n=>`Ich finde ${n} leider nicht im System. Können Sie die Nummer bitte Ziffer für Ziffer wiederholen? In dieser Demo gehen die Nummern von BTA1001 bis BTA1006.`,
+  warehouse:s=>`Gefunden. Das Paket ${s.id} von ${s.store} ist am ${fmtDate(s.date)} in unserem Lager in Brooklyn, New York, eingegangen, Gewicht ${fmtKg(s.kg)}. Sie können jetzt die Versandart wählen oder es mit anderen Paketen zusammenlegen. Möchten Sie es konsolidieren?`,
+  consolidating:s=>`Das Paket ${s.id} wird gerade mit ${s.n} weiteren Paketen in unserem Lager in Brooklyn zusammengelegt. Der gemeinsame Karton sollte am ${fmtDate(s.date)} fertig sein, danach schicken wir Ihnen die Versandrechnung.`,
+  air:s=>`Das Paket ${s.id} ist per Luftfracht mit ${s.carrier} unterwegs, Sendungsnummer ${s.trk}. Letzter Scan: ${L(s.last)}. Die Zustellung in ${L(s.dest)} ist für den ${fmtDate(s.eta)} geplant.`,
+  ocean:s=>`Das Paket ${s.id} ist per Seefracht von New Jersey zum Hafen Durrës unterwegs, Container ${s.trk}. Voraussichtliche Ankunft in Durrës: ${fmtDate(s.eta)}.`,
+  customs:s=>`Das Paket ${s.id} liegt beim Zoll in ${L(s.last)}. Für die Verzollung benötigen wir die Kaufrechnung. Ich kann Ihnen einen WhatsApp-Link zum Hochladen schicken. Soll ich ihn senden?`,
+  delivered:s=>`Das Paket ${s.id} wurde am ${fmtDate(s.date)} von ${s.carrier} in ${L(s.dest)} zugestellt, unterschrieben von ${s.sig}. Kann ich zu dieser Sendung sonst noch etwas für Sie tun?`,
+  askConsol:"Sehr gern. Lagerung und Konsolidierung sind kostenlos. Welche Pakete sollen wir zusammenlegen? Nennen Sie mir die Nummern, oder sagen Sie \u201ealle\u201c für alle Pakete im Lager.",
+  consolDone:(list,ref)=>`Erledigt. Ich habe den Konsolidierungsauftrag ${ref} für ${list} angelegt. Das Lagerteam packt alles in einen Karton, und wir melden uns per WhatsApp mit Endgewicht und Preis, sobald er fertig ist. Noch etwas?`,
+  askInv:"Gern. Wie lautet die Rechnungs- oder Paketnummer?",
+  invDue:(i,id)=>`Die Rechnung ${id} für die Sendung ${i.ship} beträgt ${fmtUSD(i.amount)} und ist noch offen, fällig am ${fmtDate(i.due)}. Soll ich Ihnen einen sicheren Online-Zahlungslink per SMS oder WhatsApp schicken?`,
+  invPaid:(i,id)=>`Die Rechnung ${id} für die Sendung ${i.ship} wurde am ${fmtDate(i.date)} bezahlt. Vielen Dank! Auf Wunsch schicke ich Ihnen eine Kopie per E-Mail.`,
+  invNone:id=>`Für ${id} gibt es noch keine Rechnung. Sie wird erstellt, sobald Sie die Versandart wählen. Möchten Sie das Paket zuerst konsolidieren?`,
+  linkSent:ch=>`Ich habe Ihnen den sicheren Zahlungslink per ${ch} geschickt. Kann ich sonst noch helfen?`,
+  noProblem:"Kein Problem. Kann ich sonst noch etwas für Sie tun?",
+  addr:"Ganz einfach. Registrieren Sie sich auf buytoamerica.com, und nach Abschluss der Schritte erhalten Sie Ihre eigene US-Lieferadresse. Das ist unser Lager in Brooklyn, New York. Geben Sie sie beim Einkauf in US-Shops als Lieferadresse an, und wir benachrichtigen Sie, sobald Ihr Paket ankommt. Soll ich Ihnen den Registrierungslink per SMS schicken?",
+  signupSent:"Erledigt. Ich habe Ihnen den Registrierungslink per SMS und WhatsApp geschickt. Nach der Registrierung finden Sie Ihre US-Adresse in Ihrem Konto. Noch etwas?",
+  transit:"Von unserem Lager in Brooklyn nach Albanien betragen die durchschnittlichen Laufzeiten: Express 3 bis 4 Werktage, Economy 5 bis 10 Werktage und Fracht 15 bis 30 Werktage. Für andere Länder bestätigt Ihnen das Team die Zeiten.",
+  price:"Die Tarife richten sich nach Gewicht und Zielland, deshalb möchte ich keinen Preis raten. Sie können ihn mit dem Versandrechner auf unserer Website berechnen, oder ich verbinde Sie für ein Angebot mit einem Kollegen. Was ist Ihnen lieber?",
+  customsInfo:"Für Albanien liegt die Zollfreigrenze bei null, daher fallen in der Regel bei jeder Sendung Zoll und Steuern an. Die Zolldokumente erstellen wir für Sie. Wenn Sie mir eine Paketnummer nennen, prüfe ich den Status.",
+  hours:"Ich bin rund um die Uhr erreichbar, 7 Tage die Woche. Bei besonderen Anliegen verbinde ich Sie gern mit unserem Kundenservice.",
+  askHandoff:"Selbstverständlich. Worum geht es kurz, damit ich meinen Kollegen informieren kann, bevor ich Sie verbinde?",
+  handoffDone:"Danke. Ich verbinde Sie jetzt mit einem Kollegen aus dem Kundenservice und habe alle Details schon weitergegeben, damit Sie nichts wiederholen müssen. Bitte bleiben Sie dran.",
+  docLinkSent:"Ich habe Ihnen den Upload-Link per WhatsApp geschickt. Sobald die Rechnung hochgeladen ist, reicht unser Team sie beim Zoll ein. Noch etwas?",
+  bye:"Danke für Ihren Anruf bei BuyToAmerica. Einen schönen Tag noch!",
+  fallback:"Entschuldigung, das habe ich nicht ganz verstanden. Ich kann ein Paket verfolgen, bei einer Konsolidierung, einer Rechnung oder Ihrer US-Adresse helfen oder Sie mit einem Kollegen verbinden. Was möchten Sie?",
+  chips:['Wo ist mein Paket BTA1003?','Ich möchte meine Pakete zusammenlegen','Ich habe eine Frage zur Rechnung INV-5001','Wie bekomme ich eine US-Adresse?','Wie lange dauert der Versand nach Albanien?','Ich möchte mit einem Mitarbeiter sprechen'],
+  yesNo:['Ja, bitte','Nein, danke'], consolChips:['BTA1001 und BTA1007','Alle'], trackChips:['BTA1001','BTA1003','BTA1004','BTA1005','BTA1006'], invChips:['INV-5001','INV-5002','BTA1001'], linkChips:['Ja, per WhatsApp','Ja, per SMS','Nein, danke'], priceChips:['Bitte mit einem Kollegen verbinden','Nein, danke'],
+  handoffChips:['Ich habe ein Problem mit einer Zahlung','Ich brauche ein Angebot für eine große Sendung']
+ }
+};
+const t_ = () => T[LANG];
+
+// ---------------- State & UI helpers ----------------
+let state, history = [];
+function freshState(){ return { flow:null, ship:null, rec:{}, transferred:false }; }
+function agent(){ return $('agentName').value.trim() || 'Arta'; }
+function addMsg(role, text){
+  const d=document.createElement('div'); d.className='msg '+role;
+  if(role!=='sys'){ const w=document.createElement('span'); w.className='who'; w.textContent = role==='agent' ? agent()+' (AI)' : u('caller'); d.appendChild(w); }
+  d.appendChild(document.createTextNode(text));
+  $('chat').appendChild(d); $('chat').scrollTop=$('chat').scrollHeight;
+}
+function logEvt(kind, name, payload){
+  const d=document.createElement('div'); d.className='evt '+(kind||'');
+  const b=document.createElement('b'); b.textContent=new Date().toLocaleTimeString('en-GB')+'  '+name; d.appendChild(b);
+  const p=document.createElement('pre'); p.textContent=JSON.stringify(payload,null,2); d.appendChild(p);
+  $('log').prepend(d);
+}
+function setState(k){ $('callState').dataset.k=k; $('callState').textContent=u(k); }
+function setChips(list){
+  const c=$('chips'); c.innerHTML='';
+  (list || t_().chips).forEach(x=>{ const s=document.createElement('span'); s.className='chip'; s.textContent=x; s.onclick=()=>handleUser(x); c.appendChild(s); });
+}
+function applyUI(){
+  document.documentElement.lang = LANG;
+  $('textIn').placeholder=u('ph'); $('sendBtn').textContent=u('send'); $('resetBtn').textContent=u('newCall'); $('liveTitle').textContent=u('live');
+  document.querySelectorAll('#langSeg button').forEach(b=>b.classList.toggle('active', b.dataset.l===LANG));
+  const k=$('callState').dataset.k; if(k) setState(k);
+  if(SRok){ $('speechBadge').textContent='Mic: '+loc()+' · voice '+(hasVoice()?'ready':'text only'); $('speechBadge').classList.add('on'); }
+  if(state && state.ship) renderShip(SHIP[state.ship]);
+}
+
+function renderShip(s){
+  const box=$('ship'); box.innerHTML='';
+  const head=document.createElement('div'); head.className='shiphead';
+  const b=document.createElement('b'); b.textContent=s.id;
+  const pill=document.createElement('span'); pill.className='pill '+s.status; pill.textContent=STATUS_LBL[LANG][s.status];
+  head.append(b,pill); box.appendChild(head);
+  const tr=document.createElement('div'); tr.className='track'; const cur=STAGE_IDX[s.status];
+  STAGES[LANG].forEach((n,i)=>{ const st=document.createElement('div'); st.className='stp'+(i<cur?' done':'')+(i===cur?' cur':''); const ii=document.createElement('i'); st.appendChild(ii); st.appendChild(document.createTextNode(n)); tr.appendChild(st); });
+  box.appendChild(tr);
+  const rows = [
+    ['Customer', s.customer+' (sample)'],
+    ['Carrier', s.carrier],
+    ['Tracking / ref', s.trk],
+    ['Route', s.route],
+    ['Destination', L(s.dest)],
+    ['Weight', fmtKg(s.kg)],
+  ];
+  if(s.eta) rows.push(['ETA', fmtDate(s.eta)]);
+  if(s.date) rows.push([s.status==='delivered'?'Delivered':(s.status==='consolidating'?'Box ready':'Received'), fmtDate(s.date)]);
+  if(s.last) rows.push(['Latest event', L(s.last)]);
+  if(s.status==='customs') rows.push(['Action needed','Purchase invoice for clearance']);
+  if(s.invoice){ const i=INV[s.invoice]; rows.push(['Invoice', s.invoice+' · '+fmtUSD(i.amount)+' · '+(i.paid?'paid':'open')]); }
+  const kv=document.createElement('div'); kv.className='kv';
+  rows.forEach(([k,v])=>{ const a=document.createElement('span'); a.textContent=k; const c=document.createElement('span'); c.textContent=v; kv.append(a,c); });
+  box.appendChild(kv);
+  const src=document.createElement('div'); src.className='src';
+  src.textContent='Source in production: Magaya shipment record + '+(s.carrier.startsWith('DHL')?'DHL':s.carrier.startsWith('FedEx')?'FedEx':s.status==='ocean'?'ocean carrier':'warehouse')+' tracking. Shown here: sample data.';
+  box.appendChild(src);
+}
+
+// ---------------- Speech synthesis ----------------
+let voices=[], speaking=false, warnedNoVoice={};
+function matchingVoices(){ const p=LANG; return voices.filter(v=>v.lang && v.lang.toLowerCase().replace('_','-').startsWith(p)); }
+function hasVoice(){ const v=$('voiceSel').value; return !!v; }
+function loadVoices(){
+  if(!('speechSynthesis' in window)) { renderVoiceNote(); return; }
+  voices=speechSynthesis.getVoices();
+  const sel=$('voiceSel'); sel.innerHTML='';
+  const list=matchingVoices().sort((a,b)=>(b.lang===loc())-(a.lang===loc()) || (/google|natural|online/i.test(b.name))-(/google|natural|online/i.test(a.name)) || a.name.localeCompare(b.name));
+  list.forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); });
+  if(!list.length){
+    const o=document.createElement('option'); o.value=''; o.textContent='No '+LANGS[LANG].name+' voice on this device: replies shown as text'; sel.appendChild(o);
+    const o2=document.createElement('option'); o2.value='__any'; o2.textContent='Read with the browser default voice (may mispronounce)'; sel.appendChild(o2);
+  }
+  renderVoiceNote(); if(SRok) applyUI();
+}
+function renderVoiceNote(){
+  const n=$('voiceNote'); const has=matchingVoices().length>0;
+  const phone='On the live phone line the agent uses natural neural voices: ElevenLabs multilingual voices for English, Italian and German, and a native Albanian (sq-AL) neural voice reviewed by native speakers before go-live.';
+  if(has){ n.className='vnote'; n.textContent='Using a '+LANGS[LANG].name+' browser voice for this demo. '+phone; }
+  else { n.className='vnote warn'; n.textContent='This browser has no '+LANGS[LANG].name+' ('+loc()+') voice installed, so replies are shown as text (speech recognition still works). '+phone; }
+}
+function speak(text){
+  return new Promise(res=>{
+    if($('speakSel').value!=='1' || !('speechSynthesis' in window)) return res();
+    const val=$('voiceSel').value;
+    if(!val){ if(!warnedNoVoice[LANG]){ warnedNoVoice[LANG]=1; addMsg('sys','No '+LANGS[LANG].name+' voice in this browser: reply shown as text. The phone build speaks it with a native neural voice.'); } return res(); }
+    speechSynthesis.cancel();
+    const ut=new SpeechSynthesisUtterance(text);
+    const v=voices.find(v=>v.name===val); if(v){ ut.voice=v; ut.lang=v.lang; } else ut.lang=loc();
+    ut.rate=1.02; speaking=true;
+    let done=false; const fin=()=>{ if(done) return; done=true; speaking=false; res(); };
+    ut.onend=fin; ut.onerror=fin; setTimeout(fin, 2500 + text.length*90);
+    speechSynthesis.speak(ut);
+  });
+}
+async function say(text){ addMsg('agent',text); history.push({role:'assistant',content:text}); setState('speaking'); await speak(text); if($('callState').dataset.k==='speaking') setState(state.transferred?'transferred':'ready'); }
+
+// ---------------- Speech recognition ----------------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SRok = !!SR;
+let recog=null, listening=false;
+if(SR){
+  recog=new SR(); recog.interimResults=true; recog.continuous=false; recog.lang=loc();
+  recog.onresult=e=>{ let interim='',fin=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=x; else interim+=x; }
+    $('interim').textContent=interim; if(fin){ $('interim').textContent=''; handleUser(fin.trim()); } };
+  recog.onend=()=>{ listening=false; $('mic').classList.remove('listening'); if($('callState').dataset.k==='listening') setState('ready'); };
+  recog.onerror=e=>{ addMsg('sys','Mic: '+e.error+(e.error==='not-allowed'?' – allow microphone access, or type instead.':(e.error==='language-not-supported'?' – this browser cannot recognise '+loc()+'; type instead.':''))); };
+} else {
+  $('speechBadge').textContent='Speech input unsupported – use Chrome/Edge, or type';
+}
+$('mic').onclick=()=>{
+  if(!recog){ addMsg('sys','Speech recognition is not available in this browser. Type your message instead.'); return; }
+  if(listening){ recog.stop(); return; }
+  if('speechSynthesis' in window && speaking){ speechSynthesis.cancel(); speaking=false; }
+  recog.lang=loc();
+  try{ recog.start(); listening=true; $('mic').classList.add('listening'); setState('listening'); }catch(err){}
+};
+
+// ---------------- NLU ----------------
+const norm = s => s.toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`´]/g,"'");
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function has(t, list){ return list.some(k=>{ const whole=k.endsWith('$'); const w=whole?k.slice(0,-1):k; return new RegExp('(^|[^a-z0-9])'+esc(w)+(whole?'($|[^a-z0-9])':'')).test(t); }); }
+const KW = {
+  bye:['mirupafshim','kaq ishte','kaq$','bye$','goodbye','that\'s all','thats all','arrivederci','e tutto','e basta','tschuss','auf wiedersehen','das war\'s','das wars'],
+  handoff:['operator','njeri$','koleg','punonj','flas me','human','person$','a person','real person','agent$','staff','someone','transfer','speak to','talk to','operatore','persona$','parlare con','collega','mitarbeiter','mensch','person sprechen','verbinden','sprechen'],
+  transit:['sa dite','sa kohe','sa zgjat','zgjat','kur arrin','how long','transit time','delivery time','how many days','quanto tempo','quanti giorni','tempi di consegna','wie lange','lieferzeit','laufzeit','wie viele tage'],
+  price:['sa kushton','cmim','tarif','kosto','price','cost','how much','rate$','rates$','quote','quanto costa','prezz','costo','preventivo','kostet','preis','kosten','angebot'],
+  customs:['dogan','takse','tatim','customs','duty','duties','tax$','taxes','dazi','tasse','zoll','steuer'],
+  hours:['orar','ore pune','hapur','hours','open$','orari','aperti','offnungszeit','geoffnet','erreichbar'],
+  invoice:['fatur','pages','paguaj','paguar','borxh','invoice','bill$','pay$','payment','owe$','fattur','pagam','pagare','rechnung','zahl','bezahl'],
+  consol:['konsolid','bashk','consolidat','combine','merge','consolid','unire','accorpa','zusammen','bundeln','konsolidier'],
+  address:['adres','regjistr','llogari','address','sign up','signup','register','account','indirizzo','registr','iscriv','adresse','registrier','anmeld','konto'],
+  track:['gjurm','pako','ku eshte','dergesa','porosi','track','where is','package','parcel','shipment','status','traccia','pacco','spedizione','dov\'e','dove si trova','verfolg','sendung','paket','wo ist','wo bleibt'],
+  greet:['pershendetje','miredita','mirdita','tungjatjeta','alo$','hello','hi$','hey$','good morning','ciao$','buongiorno','salve$','hallo$','guten tag','servus','gruss gott']
+};
+const YES=['po','sigurisht','patjeter','dakord','mire','ok','okay','yes','yeah','yep','sure','please','si','certo','va bene','ja','gerne','klar','bitte','genau','natuerlich','naturlich','po ju lutem'];
+const NO=['jo','no','nope','nein','nee','s\'ka nevoje','nuk','not now','no grazie','nein danke','jo faleminderit'];
+const tokens = t => t.split(/[^a-z0-9']+/).filter(Boolean);
+function isYes(t){ const k=tokens(t); return YES.filter(y=>y!=='si'||LANG==='it').some(y=>y.includes(' ')?t.includes(y):k.includes(y)) || has(t,['whatsapp','sms','send it','dergo','invia','schick']); }
+function isNo(t){ const k=tokens(t); return NO.some(y=>y.includes(' ')?t.includes(y):k.includes(y)) && !has(t,['po$','yes$','si$','ja$']); }
+function intent(t){ for(const k of ['bye','handoff','transit','price','customs','hours','invoice','consol','address','track','greet']) if(has(t,KW[k])) return k; return 'unknown'; }
+function ids(raw){
+  const t=raw.toUpperCase().replace(/(\d)[\s\-.]+(?=\d)/g,'$1');
+  const out=[]; let m;
+  const re=/(?:B\s*T\s*A\s*-?\s*)?(\d{4,})|INV\s*-?\s*(\d{4})/g;
+  while((m=re.exec(t))){ if(m[2]) out.push('INV-'+m[2]); else out.push('BTA'+m[1].slice(-4)); }
+  return out;
+}
+const ALL = ['tegjitha','te gjitha','gjitha','all','everything','tutti','tutto','alle$','alles'];
+
+// language auto-detect (switch only on a clear signal)
+const MARK = {
+  sq:['pako','pakoja','pakon','faleminderit','pershendetje','miredita','dua','une','eshte','ku','fatur','adres','gjurm','ju lutem','nje','mund','sa','dergesa','punonj','jo$','po$'],
+  en:['hello','hi$','where','my$','package','invoice','address','thanks','please','want','track','the$','is$','how','speak','person'],
+  it:['ciao','buongiorno','grazie','pacco','dove','vorrei','fattura','indirizzo','spedizione','mio$','sono','per favore','quanto','operatore','il$','miei','mia$','una$','per$','con$','vorrei'],
+  de:['hallo','guten','danke','paket','wo$','ich$','meine','rechnung','adresse','sendung','bitte','mochte','wie$','mit$','ist$','mitarbeiter']
+};
+function detectLang(t){
+  const sc={}; Object.keys(MARK).forEach(l=>sc[l]=MARK[l].filter(k=>has(t,[k])).length);
+  const best=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
+  return (best!==LANG && sc[best]>=2 && sc[LANG]===0) ? best : null;
+}
+
+// ---------------- Dialogue ----------------
+function lookup(id){
+  const s=SHIP[id];
+  if(!s){ logEvt('magaya','magaya.shipment.lookup',{query:id, found:false}); setChips(t_().trackChips); state.flow='track'; return t_().notFound(id); }
+  s.id=id; state.ship=id; state.rec.shipment=id; renderShip(s);
+  logEvt('magaya','magaya.shipment.lookup',{query:id, found:true, status:s.status, customer:s.customer+' (sample)'});
+  if(['air','delivered','customs'].includes(s.status)) logEvt('carrier', (s.carrier.startsWith('DHL')?'dhl':'fedex')+'.tracking.get', {tracking:s.trk, latest:L(s.last)||STATUS_LBL.en[s.status]});
+  if(s.status==='ocean') logEvt('carrier','ocean.container.track',{container:s.trk, eta:s.eta.toISOString().slice(0,10)});
+  if(s.status==='warehouse'){ state.flow='afterWarehouse'; setChips(t_().yesNo); }
+  else if(s.status==='customs'){ state.flow='customsDoc'; setChips(t_().yesNo); }
+  else { state.flow=null; setChips(); }
+  return t_()[s.status](s);
+}
+function listFmt(a){ if(LANG==='sq') return a.length>1 ? a.slice(0,-1).join(', ')+' dhe '+a[a.length-1] : a.join(''); try{ return new Intl.ListFormat(loc(),{style:'long',type:'conjunction'}).format(a); }catch(e){ return a.join(', '); } }
+function consolidate(list){
+  const ref='CON-'+(3000+Math.floor(Math.random()*6000));
+  logEvt('magaya','magaya.consolidation.create',{ref, packages:list, warehouse:'Brooklyn, NY', notify:'whatsapp'});
+  logEvt('msg','whatsapp.send_template',{template:'consolidation_requested', lang:LANG, ref});
+  state.rec.consolidation=ref; state.flow=null; setChips();
+  return t_().consolDone(listFmt(list), ref);
+}
+function invoice(id){
+  let key=id, i=INV[id];
+  if(!i && SHIP[id]){ key=SHIP[id].invoice; i=key?INV[key]:null; if(!i){ state.flow='afterWarehouse'; state.ship=id; SHIP[id].id=id; renderShip(SHIP[id]); setChips(t_().yesNo); logEvt('magaya','magaya.invoice.lookup',{shipment:id, found:false}); return t_().invNone(id); } }
+  if(!i){ setChips(t_().invChips); state.flow='inv'; return t_().notFound(id); }
+  const s=SHIP[i.ship]; s.id=i.ship; state.ship=i.ship; renderShip(s); state.rec.invoice=key;
+  logEvt('magaya','magaya.invoice.lookup',{invoice:key, shipment:i.ship, amount_usd:i.amount, status:i.paid?'paid':'open'});
+  if(i.paid){ state.flow=null; setChips(); return t_().invPaid(i,key); }
+  state.flow='invLink'; state.inv=key; setChips(t_().linkChips); return t_().invDue(i,key);
+}
+function handoff(reason){
+  state.transferred=true; state.flow=null;
+  logEvt('handoff','call.warm_transfer',{to:'Customer Care team', language:LANGS[LANG].name, reason, shipment:state.ship||null, summary:summarise()});
+  setChips();
+  return t_().handoffDone;
+}
+function summarise(){ return history.filter(h=>h.role==='user').map(h=>h.content).join(' | ').slice(0,300); }
+
+async function ruleEngine(raw){
+  const t=norm(raw); const T_=t_(); const found=ids(raw);
+  // pending flows
+  const f=state.flow;
+  if(f==='handoff'){ return handoff(raw); }
+  if(f==='afterWarehouse'){
+    if(isYes(t) || has(t,KW.consol)){ const others=Object.keys(SHIP).filter(k=>SHIP[k].status==='warehouse'); return consolidate(others); }
+    if(isNo(t)){ state.flow=null; setChips(); return T_.noProblem; }
+  }
+  if(f==='customsDoc'){
+    if(isYes(t)){ state.flow=null; setChips(); logEvt('msg','whatsapp.send_template',{template:'customs_invoice_upload', lang:LANG, shipment:state.ship}); return T_.docLinkSent; }
+    if(isNo(t)){ state.flow=null; setChips(); return T_.noProblem; }
+  }
+  if(f==='invLink'){
+    if(isYes(t)){ const ch=has(t,['sms']) && !has(t,['whatsapp'])?'SMS':'WhatsApp'; state.flow=null; setChips();
+      logEvt('msg','payments.create_link',{invoice:state.inv, amount_usd:INV[state.inv].amount, channel:ch.toLowerCase()}); logEvt('msg',ch.toLowerCase()+'.send',{template:'payment_link', lang:LANG}); return T_.linkSent(ch); }
+    if(isNo(t)){ state.flow=null; setChips(); return T_.noProblem; }
+  }
+  if(f==='signup'){
+    if(isYes(t)){ state.flow=null; setChips(); logEvt('msg','signup.link_sent',{channels:['sms','whatsapp'], lang:LANG, url:'https://buytoamerica.com'}); return T_.signupSent; }
+    if(isNo(t)){ state.flow=null; setChips(); return T_.noProblem; }
+  }
+  if(f==='price'){
+    if(isYes(t) || has(t,KW.handoff)){ state.flow='handoff'; setChips(T_.handoffChips); return T_.askHandoff; }
+    if(isNo(t)){ state.flow=null; setChips(); return T_.noProblem; }
+  }
+  if(f==='consol'){
+    if(has(t,ALL)){ return consolidate(Object.keys(SHIP).filter(k=>SHIP[k].status==='warehouse')); }
+    if(found.length) return consolidate(found.filter(x=>x.startsWith('BTA')));
+  }
+  if(f==='track' && found.length) return lookup(found[0]);
+  if(f==='inv' && found.length) return invoice(found[0]);
+
+  // fresh intent
+  const it=intent(t); state.rec.intent=it;
+  if(found.length){
+    if(it==='invoice' || found[0].startsWith('INV')) return invoice(found[0]);
+    if(it==='consol') return consolidate(found);
+    if(it!=='handoff' && it!=='bye') return lookup(found[0]);
+  }
+  switch(it){
+    case 'greet': setChips(); return T_.greetShort;
+    case 'track': state.flow='track'; setChips(T_.trackChips); return T_.askTrack;
+    case 'consol': state.flow='consol'; setChips(T_.consolChips); return T_.askConsol;
+    case 'invoice': state.flow='inv'; setChips(T_.invChips); return T_.askInv;
+    case 'address': state.flow='signup'; setChips(T_.yesNo); logEvt('magaya','kb.lookup',{topic:'us_address_signup'}); return T_.addr;
+    case 'transit': logEvt('magaya','kb.lookup',{topic:'transit_times_albania', source:'buytoamerica.com country guide'}); return T_.transit;
+    case 'price': state.flow='price'; setChips(T_.priceChips); return T_.price;
+    case 'customs': logEvt('magaya','kb.lookup',{topic:'duties_albania'}); return T_.customsInfo;
+    case 'hours': return T_.hours;
+    case 'handoff': state.flow='handoff'; setChips(T_.handoffChips); return T_.askHandoff;
+    case 'bye': logEvt('','call.summary',{language:LANGS[LANG].name, summary:summarise(), record:state.rec}); setChips(); return T_.bye;
+    default: setChips(); return T_.fallback;
+  }
+}
+
+// ---------------- Optional LLM mode ----------------
+const SYSTEM_PROMPT = () => `You are ${agent()}, the AI phone receptionist for BuyToAmerica, an international package forwarding and freight consolidation company serving customers mainly in the Balkans and Europe.
+Reply ONLY in ${LANGS[LANG].name} (if the caller clearly switches language, answer in theirs and set "lang"). Short, natural spoken sentences (max 2-3), polite form.
+Public facts you may use: ${JSON.stringify(KB)}
+Sample shipment data (demo only): ${JSON.stringify(Object.fromEntries(Object.entries(SHIP).map(([k,v])=>[k,{status:v.status,carrier:v.carrier,tracking:v.trk,route:v.route,dest:v.dest.en,invoice:v.invoice||null}])))}
+Sample invoices: ${JSON.stringify(Object.fromEntries(Object.entries(INV).map(([k,v])=>[k,{shipment:v.ship,amount_usd:v.amount,paid:v.paid}])))}
+Never invent prices, addresses or shipments. If unsure, offer to transfer to staff.
+Respond ONLY as JSON: {"reply":"<what you say>","lang":"sq|en|it|de","action":null|{"name":"lookup_shipment"|"create_consolidation"|"lookup_invoice"|"send_payment_link"|"send_signup_link"|"transfer_to_staff","args":{...}}}`;
+async function llm(){
+  const body={ model:$('model').value||'gpt-4o-mini', temperature:0.3, response_format:{type:'json_object'}, messages:[{role:'system',content:SYSTEM_PROMPT()}, ...history.slice(-16)] };
+  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('apiKey').value.trim()},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('OpenAI '+r.status);
+  const j=await r.json(); let out; try{ out=JSON.parse(j.choices[0].message.content); }catch(e){ out={reply:j.choices[0].message.content}; }
+  if(out.lang && LANGS[out.lang] && out.lang!==LANG) setLang(out.lang, false);
+  if(out.action && out.action.name){
+    const a=out.action, id=(a.args&&(a.args.id||a.args.shipment||a.args.tracking||''))+'';
+    const k=a.name.includes('transfer')?'handoff':(a.name.includes('link')?'msg':'magaya');
+    logEvt(k, a.name, a.args||{});
+    const sid=ids(id)[0]; if(sid && SHIP[sid]){ SHIP[sid].id=sid; state.ship=sid; renderShip(SHIP[sid]); }
+    if(a.name.includes('transfer')) state.transferred=true;
+  }
+  return out.reply || t_().fallback;
+}
+
+// ---------------- Main handler ----------------
+let busy=false;
+async function handleUser(text){
+  if(!text || busy) return; busy=true;
+  try{
+    addMsg('user',text); history.push({role:'user',content:text});
+    const sw=detectLang(norm(text));
+    if(sw){ setLang(sw, false); addMsg('sys','Language detected: '+LANGS[sw].native+' → switching'); logEvt('','language.switch',{to:LANGS[sw].code, auto:true}); }
+    setState('thinking');
+    let reply;
+    try{ reply = $('apiKey').value.trim() ? await llm() : await ruleEngine(text); }
+    catch(err){ addMsg('sys','AI mode error ('+err.message+'), using the built-in flow.'); reply = await ruleEngine(text); }
+    busy=false;
+    await say(reply);
+  } finally { busy=false; }
+}
+function setLang(l, announce){
+  if(!LANGS[l]) return; LANG=l; if(recog) recog.lang=loc();
+  loadVoices(); applyUI(); setChips();
+  if(announce){ logEvt('','language.switch',{to:loc(), auto:false}); say(t_().switched); }
+}
+function updateMode(){ const on=!!$('apiKey').value.trim(); $('modeBadge').textContent = on ? 'AI mode · OpenAI' : 'Demo mode · built-in flow'; $('modeBadge').classList.toggle('on',on); }
+async function newCall(){
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  state=freshState(); history=[]; busy=false; $('chat').innerHTML=''; $('log').innerHTML='';
+  $('ship').innerHTML='<div class="empty">Ask about a package (for example <b>BTA1003</b>) and the shipment the agent looked up appears here: status, carrier, route, ETA and latest event.</div>';
+  setChips(); applyUI();
+  addMsg('sys',u('connected'));
+  logEvt('','call.started',{from:'demo caller (sample)', to:'BuyToAmerica main line', language:loc()});
+  await say(t_().greet(agent()));
+}
+
+// ---------------- Wire up ----------------
+document.querySelectorAll('#langSeg button').forEach(b=>b.onclick=()=>{ if(b.dataset.l!==LANG) setLang(b.dataset.l, true); });
+$('sendBtn').onclick=()=>{ const v=$('textIn').value.trim(); $('textIn').value=''; handleUser(v); };
+$('textIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('sendBtn').click(); });
+$('resetBtn').onclick=newCall;
+$('apiKey').addEventListener('input',updateMode);
+$('voiceSel').addEventListener('change',()=>applyUI());
+state=freshState();
+loadVoices(); if('speechSynthesis' in window) speechSynthesis.onvoiceschanged=loadVoices;
+window.__poc={ handleUser, ruleEngine, setLang, getState:()=>state, getLang:()=>LANG, newCall };
+newCall();
+})();
+</script>
+</body>
+</html>
